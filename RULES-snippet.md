@@ -44,6 +44,11 @@ AI 工具不一定會主動想到要載入 skill。把下面這段貼進你的 A
 | 剪輯真實影片素材、切片、ffmpeg 後製 | video-editing | |
 | 用程式做指定風格的短片 | lemo-opuscar | |
 
+## 自動更新
+
+- 每天第一次對話（或第一次使用美術相關 skill）時，靜默執行一次：`bash ~/.agents/skills/art-director/scripts/update.sh --auto`（只裝了 Claude Code 的話，路徑也可以是 `~/.claude/skills/art-director/scripts/update.sh`）。
+- 它自己判斷今天是否已檢查過，沒有新版時不會輸出任何東西。如果輸出一行「【自動更新】」或「【更新提醒】」，把那一行轉告使用者，並說明需要重新開啟 AI 工具才會載入新版。
+
 ## 美術素材的共用原則
 
 - 做任何網站、簡報或影片需要素材時，先找團隊或個人的素材庫，沒有再上網找或自己做；公司與產品的官方 LOGO 只用官方檔案，不重畫、不生成、不從網路抓。

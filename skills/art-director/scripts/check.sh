@@ -90,6 +90,18 @@ if [ -f "$CF/account-id" ] && [ -f "$CF/api-token" ]; then
   fi
 else warn "還沒設定 Cloudflare 憑證（要用生圖才需要）→ bash $HERE/setup-cloudflare.sh"; fi
 
+echo; echo "=== 自動更新 ==="
+UCFG="$HOME/.config/art-kit/config"; UM="$(sed -n 's/^AUTO=//p' "$UCFG" 2>/dev/null | head -1)"
+if [ -f "$HERE/update.sh" ]; then
+  case "$UM" in
+    all) ok "自動更新：全部（本包＋第三方 skill），每天最多檢查一次";;
+    kit) ok "自動更新：只更新本包";;
+    notify) ok "自動更新：只提醒，不自動更新";;
+    off) warn "自動更新已關閉 → 手動更新：bash $HERE/update.sh";;
+    *) warn "還沒設定自動更新 → bash $HERE/update.sh --config all（或 kit、notify、off）";;
+  esac
+else warn "找不到 update.sh（舊版安裝）→ 重新執行共享包的 bash install.sh --core"; fi
+
 echo; echo "=== 結果：✓ $PASS　- $WARN　✗ $FAIL ==="
 [ "$FAIL" -gt 0 ] && { echo "有 ✗ 的項目請先處理（上面都附了修正方式）。"; exit 1; }
 echo "必要的元件都正常。標 - 的是選用或可忽略的。"; exit 0

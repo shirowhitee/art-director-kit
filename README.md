@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **開發中（0.2.0-dev），尚未是最終版。** 內容與介面可能隨時變動，請不要當成定稿。
+> **開發中（0.3.0-dev），尚未是最終版。** 內容與介面可能隨時變動，請不要當成定稿。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -10,6 +10,7 @@
 - **安裝時勾選要哪些。** 共 34 個第三方 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
 - **不一定要 Node.js。** 用 Claude Code、Codex、Cursor 時，預設用輕量方式（git 直接下載），不需要、也不會下載 Node.js；只有選了其他 AI 工具才需要，那時會先問你。安裝前會列出「這次會下載什麼、多大」，你同意才開始。
 - **自我檢查。** `bash install.sh --check` 逐項確認元件、skill、腳本與 Cloudflare 憑證是否正常。
+- **自動更新。** 每天第一次使用 AI 時自動檢查（沒有新版完全安靜），更新本包與用本包安裝的第三方 skill，你的筆記會保留。安裝時可選全部／只本包／只提醒／關閉；第三方 skill 自動更新等於信任原作者的每次更新，詳見 [TUTORIAL.md](TUTORIAL.md) 第 9 節。
 - **新手教學。** 從開終端機、下載、申請免費 Cloudflare 帳號到第一次生圖，見 **[TUTORIAL.md](TUTORIAL.md)**。
 
 第三方 skill 都是從各作者的 GitHub 倉庫安裝，本包不轉載它們的內容。
@@ -24,7 +25,7 @@ bash install.sh          # Windows 請用 PowerShell 執行 .\install.ps1（未�
 
 之後的設定（申請 Cloudflare、輸入 API）見 [TUTORIAL.md](TUTORIAL.md)，約 5 分鐘。
 
-常用選項：`--list` 看清單、`--check` 健檢、`--core` 只裝核心、`--with ppt,web` 指定延伸組、`--all` 全部、`--agents claude-code,codex` 指定 AI 工具、`--light` 不使用 Node.js、`--with-rmbg` 下載去背模型、`--dry-run` 只顯示會做什麼。完整說明 `bash install.sh -h`。
+常用選項：`--list` 看清單、`--check` 健檢、`--core` 只裝核心、`--with ppt,web` 指定延伸組、`--all` 全部、`--agents claude-code,codex` 指定 AI 工具、`--light` 不使用 Node.js、`--auto-update all|kit|notify|off` 設定自動更新、`--with-rmbg` 下載去背模型、`--dry-run` 只顯示會做什麼。完整說明 `bash install.sh -h`。
 
 ## Skill 清單
 
@@ -142,7 +143,7 @@ bash install.sh          # Windows 請用 PowerShell 執行 .\install.ps1（未�
 - **LOGO 與文字**：公司與產品的官方 LOGO 一律用官方檔案，不要讓生圖模型畫或重畫；圖上的文字也不交給生圖模型。
 - **第三方 skill 的信任**：清單裡的 skill 是各作者的社群作品，安裝的是倉庫最新版，本包沒有固定版本，部分含腳本。公司內部使用前建議先看過內容，或查 skills.sh 上的安全掃描。
 - **`baoyu-infographic`**：它只接受點陣圖生成後端，而 `art-director` 的 Cloudflare 流程不會被它自動使用，所以放在選用組、不建議一開始就裝。
-- **已實測與未實測**：作者在 macOS 實測過：沒有 Node.js 的環境用輕量方式安裝（結果與 npx 逐檔比對相同）、需要 Node.js 時自動下載並驗證、勾選介面、多 AI 工具安裝、Python 3.9 環境下的後製工具、健檢腳本。**尚未實測**：Windows（`install.ps1`）、Linux、自動開啟新終端機視窗（組出的指令已檢查，實際開窗需要系統授權）、以及新版 `gen.py` 的實際生圖（Cloudflare 免費額度當天用完，待額度重置後驗證）。
+- **已實測與未實測**：作者在 macOS 實測過：沒有 Node.js 的環境用輕量方式安裝（結果與 npx 逐檔比對相同）、需要 Node.js 時自動下載並驗證、勾選介面、多 AI 工具安裝、Python 3.9 環境下的後製工具、健檢腳本、自動更新（用本機假倉庫測了 22 種情況，另以真實 GitHub 驗證版本比對）。**尚未實測**：Windows（`install.ps1`）、Linux、自動開啟新終端機視窗（組出的指令已檢查，實際開窗需要系統授權）、以及新版 `gen.py` 的實際生圖（Cloudflare 免費額度當天用完，待額度重置後驗證）。
 - **`notebook.md`**：裡面的「已驗證」是作者的單次實測，當起點用。你的環境不同，結論不同就直接改寫。
 
 ## 更新與移除
@@ -150,7 +151,7 @@ bash install.sh          # Windows 請用 PowerShell 執行 .\install.ps1（未�
 ```bash
 git pull                                 # 取得本包的新版（開發中，會持續更新）
 bash install.sh --core                   # 更新 art-director（會保留你自己的 notebook.md）
-npx skills update -g                     # 更新第三方 skill 到最新版
+bash ~/.agents/skills/art-director/scripts/update.sh   # 手動更新本包與第三方 skill（已開自動更新就不用做）
 npx skills remove <skill 名稱> -g        # 移除某個第三方 skill
 ```
 

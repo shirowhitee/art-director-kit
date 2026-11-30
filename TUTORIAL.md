@@ -1,6 +1,6 @@
 # 新手教學：從下載到第一次生圖
 
-> **開發中（0.2.0-dev），尚未是最終版。** 步驟可能微調。作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+> **開發中（0.3.0-dev），尚未是最終版。** 步驟可能微調。作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
 
 整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
 
@@ -285,20 +285,51 @@ bash install.sh --check --live     # 另外真的生一張小圖，驗證整條�
 
 ## 9. 更新與移除
 
+### 自動更新（不用每次自己打指令）
+
+安裝時會問你要不要開啟自動更新，四個選項：
+
+| 選項 | 做什麼 |
+|---|---|
+| **1. 全部自動更新**（建議） | 每天最多檢查一次，自動更新本包（`art-director`）和你用本包安裝的第三方 skill |
+| 2. 只自動更新本包 | 第三方 skill 由你自己決定何時更新 |
+| 3. 只提醒 | 有新版時告訴你，但不會自動更新 |
+| 4. 關閉 | 不自動檢查 |
+
+**它怎麼運作：** 每天第一次使用 AI 時，AI 會依 skill 裡的指示（以及你貼進全域指示檔的 `RULES-snippet.md`）靜默執行一次 `update.sh --auto`。今天已經檢查過、沒有新版、或你選了關閉，都**完全安靜**；有更新時只會出現一行通知。更新完要**重新開啟 AI 工具**，新版才會載入。
+
+**更新的是什麼：**
+- 本包：重新取得最新版 `art-director`，**你自己的 `notebook.md` 會保留**。
+- 第三方 skill：只更新「用本包安裝的」那些，內容有變才會換，沒變的不動。
+
+**請知道的風險：** 選 1 表示第三方作者每推出新版，你的電腦就會自動套用，而 skill 可能含腳本。你等於信任每一位原作者的每一次更新。如果你的公司要求先審查再更新，請選 2 或 3。
+
+**限制：** 觸發靠的是「你使用 AI 的時候」，不是系統排程。如果好幾天沒開 AI，就不會更新，下次使用時才會補上。
+
+常用指令（路徑也可以是 `~/.claude/skills/art-director/scripts/`）：
+
 ```bash
-cd art-director-kit
-git pull                              # 取得這個包的新版（開發中，會持續更新）
-bash install.sh --core                # 更新 art-director（已安裝的其他 skill 會略過，並保留你自己的 notebook.md）
-npx skills update -g                  # 更新第三方 skill 到各自的最新版
+bash ~/.agents/skills/art-director/scripts/update.sh                 # 現在就手動更新（顯示過程）
+bash ~/.agents/skills/art-director/scripts/update.sh --check         # 只看有哪些可以更新，不更新
+bash ~/.agents/skills/art-director/scripts/update.sh --config notify # 改成只提醒（all／kit／notify／off）
+bash ~/.agents/skills/art-director/scripts/update.sh --status        # 看目前設定與上次檢查時間
+```
+
+### 其他
+
+```bash
+git pull                              # 更新你下載的這個資料夾（安裝腳本與教學本身）
+npx skills update -g                  # 如果你是用 npx 方式安裝，也可以用它更新第三方 skill
 ```
 
 移除某個 skill：
 
 ```bash
-npx skills remove <skill 名稱> -g
+npx skills remove <skill 名稱> -g     # 用 npx 安裝的
+rm -r ~/.agents/skills/<skill 名稱>   # 輕量方式安裝的（Claude Code 的連結 ~/.claude/skills/<skill 名稱> 也一併刪）
 ```
 
-移除 Cloudflare 憑證：刪掉資料夾 `~/.config/cloudflare-ai`。
+移除 Cloudflare 憑證：刪掉資料夾 `~/.config/cloudflare-ai`。移除自動更新設定：刪掉 `~/.config/art-kit`。
 
 ---
 

@@ -11,6 +11,7 @@
 #   bash install.sh --light         不使用 Node.js：用 git 直接下載 skill（只支援 Claude Code、Codex、Cursor）
 #   bash install.sh --npx           使用 npx skills 安裝（需要 Node.js；支援約 70 種 AI 工具）
 #   bash install.sh --with-rmbg     同時下載去背模型（約 168 MB）
+#   bash install.sh --auto-update all   設定自動更新：all（本包＋第三方）、kit（只有本包）、notify（只提醒）、off（關閉）
 #   bash install.sh --force         已安裝的也重裝
 #   bash install.sh --dry-run ...   只顯示會做什麼，不實際執行
 #   bash install.sh --yes ...       遇到詢問一律用預設答案（優先用輕量方式、不下載 Node.js；去背模型需另加 --with-rmbg）
@@ -29,16 +30,16 @@ MODEL_MD5="60024c5c889badc19c04ad937298a77b"
 NODE_BASE="https://nodejs.org/dist/latest-v24.x"
 LIGHT_AGENTS="claude-code codex cursor"   # 輕量方式（不用 Node）支援的 AI 工具，已實測
 
-LIST=0; DRY=0; YES=0; ALL=0; CORE_ONLY=0; WITH=""; RMBG=0; FORCE=0; AGENTS_ARG=""; MODE_ARG=""; CHECK=0; CHECK_ARGS=""
+LIST=0; DRY=0; YES=0; ALL=0; CORE_ONLY=0; WITH=""; RMBG=0; FORCE=0; AGENTS_ARG=""; MODE_ARG=""; CHECK=0; CHECK_ARGS=""; AUTO_ARG=""; FALLBACK=0
 ORIG_ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) LIST=1;; --dry-run) DRY=1;; --yes|-y) YES=1;; --all) ALL=1;;
     --core) CORE_ONLY=1;; --with) shift; WITH="$1";; --with-rmbg) RMBG=1;;
     --force) FORCE=1;; --agents) shift; AGENTS_ARG="$1";;
-    --light) MODE_ARG=light;; --npx) MODE_ARG=npx;;
+    --light) MODE_ARG=light;; --npx) MODE_ARG=npx;; --auto-update) shift; AUTO_ARG="$1";;
     --check) CHECK=1;; --quick|--live) CHECK_ARGS="$CHECK_ARGS $1";;
-    -h|--help) sed -n '2,23p' "$0"; exit 0;;
+    -h|--help) sed -n '2,24p' "$0"; exit 0;;
     *) echo "不認得的選項：$1（用 -h 看說明）"; exit 2;;
   esac
   shift
@@ -117,7 +118,7 @@ if [ "$NEEDS_CHOICE" = 1 ] && ! is_tty; then
     say "已在新的終端機視窗開始安裝，請到那個視窗操作。"; exit 0
   fi
   say "無法自動開啟終端機，改為不詢問、只安裝核心。要自己選擇請在終端機執行：bash install.sh"
-  CORE_ONLY=1
+  CORE_ONLY=1; FALLBACK=1
 fi
 
 # ---------- 工具函式 ----------
@@ -400,11 +401,18 @@ link_for_claude() { # link_for_claude 名稱：讓 Claude Code 看得到 ~/.agen
   if [ "$WIN" = 1 ]; then cp -R "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"
   else ln -s "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"; fi
 }
+record_state() { # 記錄每個倉庫安裝時的版本，給自動更新比對用
+  mkdir -p "$HOME/.config/art-kit"; local f="$HOME/.config/art-kit/state"
+  { awk -F'\t' -v k="$1" '$1!=k' "$f" 2>/dev/null; printf '%s\t%s\n' "$1" "$2"; } > "$f.new" && mv "$f.new" "$f"
+}
 CACHE_DIR=""
 fetch_repo() { # fetch_repo owner/repo → 印出本機路徑
   local repo="$1" d
   d="$CACHE_DIR/$(printf '%s' "$repo" | tr '/' '_')"
-  if [ ! -d "$d" ]; then GIT_TERMINAL_PROMPT=0 git clone --depth 1 -q "https://github.com/$repo.git" "$d" </dev/null >/dev/null 2>&1 || return 1; fi
+  if [ ! -d "$d" ]; then
+    GIT_TERMINAL_PROMPT=0 git clone --depth 1 -q "${ART_KIT_GIT_BASE:-https://github.com/}$repo.git" "$d" </dev/null >/dev/null 2>&1 || return 1
+    record_state "$repo" "$(git -C "$d" rev-parse HEAD 2>/dev/null)"
+  fi
   printf '%s' "$d"
 }
 find_skill_dir() { # find_skill_dir 倉庫路徑 skill名稱 → 印出該 skill 資料夾（比對 SKILL.md 開頭的 name）
@@ -547,10 +555,48 @@ for ((i=0;i<NSK;i++)); do
   fi
 done
 
-# ---------- 9. 安裝後自我檢查 ----------
+# ---------- 9. 自動更新設定 ----------
+say "=== 9. 自動更新 ==="
+AU_CFG="$HOME/.config/art-kit/config"
+AU_CUR="$(sed -n 's/^AUTO=//p' "$AU_CFG" 2>/dev/null | head -1)"
+AU_MODE=""
+if [ -n "$AUTO_ARG" ]; then AU_MODE="$AUTO_ARG"
+elif [ "$FALLBACK" = 1 ]; then AU_MODE="${AU_CUR:-kit}"
+elif [ "$YES" = 1 ] || ! is_tty; then AU_MODE="${AU_CUR:-all}"
+else
+  say "  skill 常常有新版，不想每次自己輸入更新指令？可以讓它自動更新："
+  say "    1) 全部自動更新：本包（art-director）＋你用本包安裝的第三方 skill　← 建議"
+  say "    2) 只自動更新本包（第三方 skill 由你自己決定何時更新）"
+  say "    3) 不自動更新，只在有新版時提醒我"
+  say "    4) 關閉"
+  say "  每天最多檢查一次，沒有新版時完全安靜；更新後要重新開啟 AI 工具才會生效。"
+  say "  注意：選 1 表示第三方作者推出新版就會自動套用（含腳本）。如果你的公司要求先審查再更新，請選 2 或 3。"
+  case "$AU_CUR" in all) def=1;; kit) def=2;; notify) def=3;; off) def=4;; *) def=1;; esac
+  read -r -p "  請選擇 [1-4，預設 $def]: " ans
+  case "${ans:-$def}" in 1) AU_MODE=all;; 2) AU_MODE=kit;; 3) AU_MODE=notify;; 4) AU_MODE=off;; *) AU_MODE="${AU_CUR:-all}";; esac
+fi
+case "$AU_MODE" in all|kit|notify|off) ;; *) say "  --auto-update 只接受 all、kit、notify、off，略過設定。"; AU_MODE="";; esac
+if [ -n "$AU_MODE" ]; then
+  if [ "$DRY" = 1 ]; then say "  [dry-run] 自動更新設為 $AU_MODE"
+  else
+    mkdir -p "$HOME/.config/art-kit"
+    { grep -v '^AUTO=' "$AU_CFG" 2>/dev/null; printf 'AUTO=%s\n' "$AU_MODE"; grep -q '^INTERVAL_H=' "$AU_CFG" 2>/dev/null || printf 'INTERVAL_H=24\n'; } > "$AU_CFG.new" && mv "$AU_CFG.new" "$AU_CFG"
+    [ -d "$KIT/.git" ] && record_state __kit__ "$(git -C "$KIT" rev-parse HEAD 2>/dev/null)"
+    case "$AU_MODE" in
+      all) say "  已設定：全部自動更新（每天最多檢查一次）。";;
+      kit) say "  已設定：只自動更新本包。";;
+      notify) say "  已設定：只在有新版時提醒。";;
+      off) say "  已關閉自動更新。";;
+    esac
+    say "  之後要改：bash ~/.agents/skills/art-director/scripts/update.sh --config all|kit|notify|off；現在就更新：bash ~/.agents/skills/art-director/scripts/update.sh"
+  fi
+fi
+say
+
+# ---------- 10. 安裝後自我檢查 ----------
 if [ "$DRY" = 0 ]; then
   AD_DIR=""; for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do [ -f "$d/scripts/check.sh" ] && { AD_DIR="$d"; break; }; done
-  if [ -n "$AD_DIR" ]; then say "=== 9. 安裝後自我檢查 ==="; bash "$AD_DIR/scripts/check.sh" --quick; say; fi
+  if [ -n "$AD_DIR" ]; then say "=== 10. 安裝後自我檢查 ==="; bash "$AD_DIR/scripts/check.sh" --quick; say; fi
 fi
 
 cat <<'EOF'
@@ -561,5 +607,6 @@ cat <<'EOF'
      （只裝了 Claude Code 的話，路徑也可以是 ~/.claude/skills/art-director/scripts/setup-cloudflare.sh）
   3. 想讓 AI 看到設計任務就自動用這些 skill：把 RULES-snippet.md 的內容貼進你的 AI 工具的全域指示檔。
   4. 隨時可以檢查一切是否正常：bash install.sh --check（或加 --live 真的生一張小圖）。
-  5. 完整圖文步驟（開終端機、申請 Cloudflare、第一次使用、常見問題）見 TUTORIAL.md。
+  5. 更新：已設定自動更新的話不用做任何事；手動更新：bash ~/.agents/skills/art-director/scripts/update.sh
+  6. 完整圖文步驟（開終端機、申請 Cloudflare、第一次使用、常見問題）見 TUTORIAL.md。
 EOF

@@ -4,7 +4,7 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "0.2.0-dev"
+  version: "0.3.0-dev"
   status: 開發中，尚未是最終版
   contact: benny940718@gmail.com
 ---
@@ -16,6 +16,7 @@ Claude 自己不能直接生點陣圖，所以不要把「生圖」當成一個�
 ## 流程
 
 **0. 開工前**
+- 每天第一次使用時，靜默執行一次 `bash "$A/update.sh" --auto`（`$A` 的定義見「設定與工具」）。它自己判斷今天是否已檢查過，沒有新版或使用者沒開啟自動更新時不會輸出任何東西；如果輸出一行「【自動更新】」或「【更新提醒】」，把那一行轉告使用者，並說明要重新開啟 AI 工具才會載入新版。
 - 讀 `notebook.md`（已驗證的經驗與待驗證項目）和 `references/models.md`（模型矩陣）。
 - 若有記錄使用者偏好的 skill 或檔案（例如 lessons-learned 或專案的 CLAUDE.md），讀對應領域，當作常設偏好。
 - 若團隊或個人有共用素材庫（路徑向使用者確認，或看專案說明），先看庫裡有沒有。
@@ -94,9 +95,9 @@ python3 $A/bench.py --models k9 phoenix --prompts flat                   # 實�
 - `references/routes.md`：需求對應製作路線。
 - `references/prompting.md`：怎麼向模型提要求。
 - `references/video.md`：從靜態圖與素材做影片鏡頭。
-- `scripts/`：`gen.py`、`imgtool.py`、`bench.py`。
+- `scripts/`：`gen.py`、`imgtool.py`、`bench.py`、`check.sh`（健檢）、`update.sh`（更新）、`setup-cloudflare.sh`（設定憑證）。
 
 ## 作者與授權
 
-作者：Benny Lin。目前為開發中版本（0.2.0-dev），尚未是最終版，內容可能變動。
+作者：Benny Lin。目前為開發中版本（0.3.0-dev），尚未是最終版，內容可能變動。
 授權：僅限個人使用，不得複製或轉散布。遇到問題請聯絡 benny940718@gmail.com。
