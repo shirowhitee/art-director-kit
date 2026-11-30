@@ -17,6 +17,7 @@ opt	web	fixing-motion-performance	fixing-motion-performance	ibelick/ui-skills	-	
 opt	web	shadcn	shadcn	shadcn-ui/ui	-	shadcn/ui 元件的使用與設定
 opt	web	vercel-react-best-practices	vercel-react-best-practices	vercel-labs/agent-skills	-	React／Next.js 效能最佳實務
 opt	web	seo-audit	seo-audit	coreyhaines31/marketingskills	-	SEO 稽核與 Core Web Vitals 檢查
+opt	motion	motion-design	motion-design	LottieFiles/motion-design-skill	-	動畫的時長、緩動曲線、進出場編排原則（純文字，無腳本）
 opt	video	remotion-best-practices	remotion-best-practices	remotion-dev/skills	-	用 React／Remotion 做影片的總路由
 opt	video	remotion-create	remotion-create	remotion-dev/skills	-	新建 Remotion 影片專案
 opt	video	remotion-render	remotion-render	remotion-dev/skills	-	渲染與匯出 Remotion 影片

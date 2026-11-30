@@ -17,7 +17,9 @@
 | 把主體放進另一個場景 | `imgtool overlay`，主體先 `rmbg` 或 `keyout` | 多參考圖合成會變形，已驗證失敗 |
 | 去背 | 純色背景且主體沒有陰影用 `keyout`；背景複雜、是照片、或主體有陰影用 `rmbg` | 已驗證；`keyout --shrink` 去不掉陰影，只能去薄邊；人像毛髮效果未測 |
 | 同風格的多張拼成一張 | `imgtool fit` 統一尺寸再 `grid` | 已驗證 |
-| 影片鏡頭（由靜態圖） | ffmpeg `zoompan` 推拉，見 video.md | 已驗證 |
+| 影片鏡頭（由靜態圖）、轉場、配樂、匯出 | ffmpeg `zoompan`、`xfade`、混音，見 video.md 與 animation.md | 已驗證（轉場只驗證過兩段） |
+| 找開放授權的音樂、音效、圖片 | `scripts/openverse.py`（Openverse API，免金鑰） | 已驗證搜尋與下載；CC BY 要署名，下載前先問使用者 |
+| 動畫的時長、緩動曲線、進出場編排 | motion-design skill（已安裝時先載入）；流程見 animation.md | 純文字 skill |
 | 影片裡的文字與 UI 動畫 | Remotion（remotion-best-practices） | 未在本流程驗證 |
 | 海報、藝術視覺 | canvas-design，或 AI 背景加 HTML 排版 | Canva 連接器額度有限，已知用不了幾張 |
 | 像素或遊戲素材 | pixel-art-sprites、create-game-assets | |

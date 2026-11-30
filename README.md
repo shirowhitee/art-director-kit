@@ -1,13 +1,13 @@
 # 美術 Skill 共享包
 
-> **開發中（0.3.0-dev），尚未是最終版。** 內容與介面可能隨時變動，請不要當成定稿。
+> **開發中（0.4.0-dev），尚未是最終版。** 內容與介面可能隨時變動，請不要當成定稿。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
 給 AI 程式助理用的美術工具組。一次裝好設計、簡報、網站設計、影片相關的 skill，再加上一套「自己規劃要哪些圖、用免費模型生圖、後製合成」的流程（`art-director`）。
 
 - **不只支援 Claude。** 安裝時可以選要裝進哪些 AI 工具：Claude Code、OpenAI Codex、Cursor、Gemini CLI、GitHub Copilot、Windsurf 等約 70 種（由 `npx skills` 支援）。
-- **安裝時勾選要哪些。** 共 34 個第三方 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
+- **安裝時勾選要哪些。** 共 35 個第三方 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
 - **不一定要 Node.js。** 用 Claude Code、Codex、Cursor 時，預設用輕量方式（git 直接下載），不需要、也不會下載 Node.js；只有選了其他 AI 工具才需要，那時會先問你。安裝前會列出「這次會下載什麼、多大」，你同意才開始。
 - **自我檢查。** `bash install.sh --check` 逐項確認元件、skill、腳本與 Cloudflare 憑證是否正常。
 - **自動更新。** 每天第一次使用 AI 時自動檢查（沒有新版完全安靜），更新本包與用本包安裝的第三方 skill，你的筆記會保留。安裝時可選全部／只本包／只提醒／關閉；第三方 skill 自動更新等於信任原作者的每次更新，詳見 [TUTORIAL.md](TUTORIAL.md) 第 9 節。
@@ -62,6 +62,12 @@ bash install.sh          # Windows 請用 PowerShell 執行 .\install.ps1（未�
 | `vercel-react-best-practices` | React／Next.js 效能最佳實務 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
 | `seo-audit` | SEO 稽核與 Core Web Vitals 檢查 | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) |
 
+**動態設計**（組名 `motion`）
+
+| skill | 用途 | 來源 |
+|---|---|---|
+| `motion-design` | 動畫的時長、緩動曲線、進出場編排原則（純文字，無腳本） | [LottieFiles/motion-design-skill](https://github.com/LottieFiles/motion-design-skill) |
+
 **影片**（組名 `video`）
 
 | skill | 用途 | 來源 |
@@ -106,6 +112,8 @@ bash install.sh          # Windows 請用 PowerShell 執行 .\install.ps1（未�
 - **路線決策表**：需要精確的東西（圖上文字、LOGO、系統畫面、流程圖）不交給生圖模型，改用 HTML／SVG／截圖；要質感才生圖。
 - **模型矩陣**：Cloudflare Workers AI 上 6 個生圖模型的實測比較（速度、尺寸、繁中文字、擅長與弱點）。
 - **腳本**：`gen.py`（多模型生圖與單張參考圖編輯）、`imgtool.py`（去背、裁切、縮放、疊圖、拼貼、圓角、轉檔）、`bench.py`（新模型出現時重新比較）、`setup-cloudflare.sh`（引導設定憑證）。
+- **動畫與影片流程**：拆解參考 → 選定風格 → 製作 → 配樂與字幕 → 匯出，附已實測的 ffmpeg 配方（轉場、混音、匯出 MP4），以及社群常見的 16 項 AI 動畫工具的評估。
+- **素材搜尋**：`openverse.py` 從 Openverse 找開放授權的音樂、音效與圖片，下載時把授權與署名文字記進 `來源.md`。
 - **筆記**：`notebook.md` 是會自己成長的經驗筆記，AI 每次做完任務會把實測過的技術發現寫進去。
 
 ## 工具與前置條件

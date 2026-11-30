@@ -4,7 +4,7 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "0.3.0-dev"
+  version: "0.4.0-dev"
   status: 開發中，尚未是最終版
   contact: benny940718@gmail.com
 ---
@@ -84,6 +84,7 @@ python3 $A/gen.py "prompt" --out out.jpg --model k9 --size 1536x864     # 生圖
 python3 $A/gen.py --list-models                                          # 帳號目前有哪些模型
 python3 $A/imgtool.py -h                                                 # 後製指令：rmbg keyout trim crop fit overlay grid round convert
 python3 $A/bench.py --models k9 phoenix --prompts flat                   # 實測題組，會耗額度，先看 references/models.md
+python3 $A/openverse.py search --type audio --q "ambient"                    # 找開放授權的音樂、音效、圖片（API，免金鑰）；下載用 get，授權會記進 來源.md
 ```
 
 額度用完時 `gen.py` 會明確說明並停止；等隔天再生，不要用迴圈硬打。去背需要本機模型 `~/.cache/imgtool/u2net.onnx`（約 168 MB），不存在時見 `references/models.md` 的下載說明，下載前要先取得使用者同意。
@@ -95,9 +96,10 @@ python3 $A/bench.py --models k9 phoenix --prompts flat                   # 實�
 - `references/routes.md`：需求對應製作路線。
 - `references/prompting.md`：怎麼向模型提要求。
 - `references/video.md`：從靜態圖與素材做影片鏡頭。
-- `scripts/`：`gen.py`、`imgtool.py`、`bench.py`、`check.sh`（健檢）、`update.sh`（更新）、`setup-cloudflare.sh`（設定憑證）。
+- `references/animation.md`：動畫與影片的完整流程、已驗證的配方、社群 16 項工具的評估。
+- `scripts/`：`gen.py`、`imgtool.py`、`bench.py`、`openverse.py`、`check.sh`（健檢）、`update.sh`（更新）、`setup-cloudflare.sh`（設定憑證）。
 
 ## 作者與授權
 
-作者：Benny Lin。目前為開發中版本（0.3.0-dev），尚未是最終版，內容可能變動。
+作者：Benny Lin。目前為開發中版本（0.4.0-dev），尚未是最終版，內容可能變動。
 授權：僅限個人使用，不得複製或轉散布。遇到問題請聯絡 benny940718@gmail.com。

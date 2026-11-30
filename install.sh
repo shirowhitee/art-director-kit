@@ -61,12 +61,12 @@ ask_yes() { # ask_yes "問題" → 0 為是（預設是，按 Enter 就同意）
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 label() {
   case "$1" in
-    art) echo "美術與品牌";; ppt) echo "簡報（PPT）";; web) echo "網站設計";; video) echo "影片";;
+    art) echo "美術與品牌";; ppt) echo "簡報（PPT）";; web) echo "網站設計";; motion) echo "動態設計";; video) echo "影片";;
     diagrams) echo "圖表與架構圖";; game) echo "遊戲美術";; misc) echo "其他設計";; *) echo "$1";;
   esac
 }
 rows() { grep -v '^#' "$MANIFEST" | grep -v '^[[:space:]]*$'; }
-GROUP_ORDER="art ppt web video diagrams game misc"
+GROUP_ORDER="art ppt web motion video diagrams game misc"
 
 say "美術 Skill 共享包 $VERSION（開發中，尚未是最終版）｜作者 Benny Lin｜僅限個人使用，不得複製或轉散布"
 say "遇到問題請聯絡 benny940718@gmail.com"
