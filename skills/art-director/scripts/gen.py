@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate or edit images with Cloudflare Workers AI. Multi-model, stdlib only.
 
-  python3 -I gen.py "prompt" --out out.jpg [--model k9] [--size 1536x864] [--ref a.jpg] [--n 3]
-  python3 -I gen.py --list-models          # what the account offers now (flags models not in MODELS)
+  python3 gen.py "prompt" --out out.jpg [--model k9] [--size 1536x864] [--ref a.jpg] [--n 3]
+  python3 gen.py --list-models          # what the account offers now (flags models not in MODELS)
 
 Credentials: ~/.config/cloudflare-ai/{account-id,api-token}. Never printed.
 Model facts live in ../references/models.md (verified by benchmark); keep MODELS below in sync.
@@ -28,7 +28,7 @@ def secret(name):
     try:
         return open(p).read().strip()
     except OSError:
-        sys.exit(f"找不到 {p}。請先執行：bash ~/.claude/skills/art-director/scripts/setup-cloudflare.sh")
+        sys.exit(f"找不到 {p}。請先執行這個 skill 資料夾裡的 scripts/setup-cloudflare.sh（例如：bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh）")
 
 
 def multipart(fields, files):

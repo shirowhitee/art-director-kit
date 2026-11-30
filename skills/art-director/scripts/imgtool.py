@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small image post-processing toolkit (Pillow + numpy only, offline).
 
-Run:  python3 -I imgtool.py <command> ...      (python3 -I imgtool.py -h for the list)
+Run:  python3 imgtool.py <command> ...      (python3 imgtool.py -h for the list)
 
 Commands
   info    IN

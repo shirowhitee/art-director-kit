@@ -1,24 +1,28 @@
 #tier	group	local_dir	skill_name	repo	extra_flags	purpose
-core	design	frontend-design	frontend-design	anthropics/skills	-	做出有辨識度、不像模板的網頁與元件介面
-core	design	ui-ux-pro-max	ui-ux-pro-max	nextlevelbuilder/ui-ux-pro-max-skill	-	UI/UX 資料庫：風格、配色、字體組合、UX 準則
-core	design	impeccable	impeccable	pbakaus/impeccable	-	設計、審查、潤飾、動畫、可及性與文案的整修流程
-core	design	web-design-guidelines	web-design-guidelines	vercel-labs/agent-skills	-	依 Web 介面準則審查現有 UI
-core	brand	brand-identity	brand-identity	arnabbagxd/brand-building-skills	-	品牌視覺識別簡報：標誌方向、色彩、字體
-core	brand	svg-logo-designer	SVG Logo Designer	rknall/claude-skills	-	由描述產出多版本 SVG 標誌
-core	illustration	create-svg-illustrations	create-svg-illustrations	narumiruna/skills	--full-depth	做 SVG 插圖與示意圖，可嵌入簡報與文件
-core	illustration	canvas-design	canvas-design	anthropics/skills	-	做海報與靜態視覺（PNG／PDF）
+core	art	brand-identity	brand-identity	arnabbagxd/brand-building-skills	-	品牌視覺識別簡報：標誌方向、色彩、字體
+core	art	svg-logo-designer	SVG Logo Designer	rknall/claude-skills	-	由描述產出多版本 SVG 標誌
+core	art	create-svg-illustrations	create-svg-illustrations	narumiruna/skills	--full-depth	做 SVG 插圖與示意圖，可嵌入簡報與文件
+core	art	canvas-design	canvas-design	anthropics/skills	-	做海報與靜態視覺（PNG／PDF）
+opt	ppt	pptx	pptx	anthropics/skills	-	建立、讀取、編輯 PowerPoint 簡報（.pptx）
+opt	web	frontend-design	frontend-design	anthropics/skills	-	做出有辨識度、不像模板的網頁與元件介面
+opt	web	ui-ux-pro-max	ui-ux-pro-max	nextlevelbuilder/ui-ux-pro-max-skill	-	UI/UX 資料庫：風格、配色、字體組合、UX 準則
+opt	web	impeccable	impeccable	pbakaus/impeccable	-	設計、審查、潤飾、動畫、可及性與文案的整修流程
+opt	web	web-design-guidelines	web-design-guidelines	vercel-labs/agent-skills	-	依 Web 介面準則審查現有 UI
+opt	web	baseline-ui	baseline-ui	ibelick/ui-skills	-	快速拋光間距、層級、字體等小問題
+opt	web	improve-ui	improve-ui	ibelick/ui-skills	-	審計既有介面並寫成改善計畫
+opt	web	create-design-md	create-design-md	ibelick/ui-skills	-	從現有網站或專案反推 DESIGN.md 設計系統
+opt	web	fixing-accessibility	fixing-accessibility	ibelick/ui-skills	-	審查並修正無障礙問題
+opt	web	fixing-metadata	fixing-metadata	ibelick/ui-skills	-	審查並修正 meta、Open Graph、SEO 標籤
+opt	web	fixing-motion-performance	fixing-motion-performance	ibelick/ui-skills	-	審查並修正動畫卡頓
+opt	web	shadcn	shadcn	shadcn-ui/ui	-	shadcn/ui 元件的使用與設定
+opt	web	vercel-react-best-practices	vercel-react-best-practices	vercel-labs/agent-skills	-	React／Next.js 效能最佳實務
+opt	web	seo-audit	seo-audit	coreyhaines31/marketingskills	-	SEO 稽核與 Core Web Vitals 檢查
 opt	video	remotion-best-practices	remotion-best-practices	remotion-dev/skills	-	用 React／Remotion 做影片的總路由
 opt	video	remotion-create	remotion-create	remotion-dev/skills	-	新建 Remotion 影片專案
 opt	video	remotion-render	remotion-render	remotion-dev/skills	-	渲染與匯出 Remotion 影片
 opt	video	remotion-captions	remotion-captions	remotion-dev/skills	-	影片字幕、轉錄與字幕動畫
 opt	video	video-editing	video-editing	affaan-m/ecc	-	真實影片素材的剪輯與 ffmpeg 後製
 opt	video	lemo-opuscar	lemo-opuscar	lemomo-ai/lemo-opuscar	-	以指定風格（水墨、水彩、浮世繪等）用程式做短片
-opt	webqa	baseline-ui	baseline-ui	ibelick/ui-skills	-	快速拋光間距、層級、字體等小問題
-opt	webqa	improve-ui	improve-ui	ibelick/ui-skills	-	審計既有介面並寫成改善計畫
-opt	webqa	create-design-md	create-design-md	ibelick/ui-skills	-	從現有網站或專案反推 DESIGN.md 設計系統
-opt	webqa	fixing-accessibility	fixing-accessibility	ibelick/ui-skills	-	審查並修正無障礙問題
-opt	webqa	fixing-metadata	fixing-metadata	ibelick/ui-skills	-	審查並修正 meta、Open Graph、SEO 標籤
-opt	webqa	fixing-motion-performance	fixing-motion-performance	ibelick/ui-skills	-	審查並修正動畫卡頓
 opt	diagrams	mermaid-diagrams	mermaid-diagrams	softaworks/agent-toolkit	-	流程圖、時序圖、ER 圖等 Mermaid 圖
 opt	diagrams	c4-architecture	c4-architecture	softaworks/agent-toolkit	-	C4 架構圖（情境、容器、元件）
 opt	game	pixel-art-sprites	pixel-art-sprites	omer-metin/skills-for-antigravity	-	像素美術與 sprite 動畫

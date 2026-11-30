@@ -1,0 +1,307 @@
+# 新手教學：從下載到第一次生圖
+
+> **開發中（0.2.0-dev），尚未是最終版。** 步驟可能微調。作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+
+整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
+
+流程總覽：**開終端機 → 下載 → 執行安裝 → 申請 Cloudflare 並取得兩串密碼 → 貼進去 → 第一次使用**
+
+---
+
+## 1. 開啟終端機
+
+終端機是一個可以輸入文字指令的視窗。下面任選一種。
+
+| 你的環境 | 怎麼開 |
+|---|---|
+| **macOS** | 按 `Cmd + 空白鍵` 開啟 Spotlight，輸入 `Terminal`，按 Enter。 |
+| **Windows** | 開始選單搜尋 **PowerShell** 開啟，第一次安裝用它。安裝完成後，也可以搜尋 **Git Bash**（Git 附的終端機）開啟，設定 Cloudflare 時用它比較方便。 |
+| **Claude 桌面 App** | Code 分頁旁邊有 **Terminal（終端機）** 面板（依版本而定），可以直接在裡面輸入指令，不用另外開視窗。找不到就用上面系統的終端機。 |
+| **VS Code、Cursor** | 內建終端機：選單 View → Terminal，或按 `` Ctrl + ` ``。 |
+
+### 兩個重要提醒
+
+- **不要在 AI 聊天框裡用 `!` 開頭的模式輸入密碼或 Token。** 那個模式沒有鍵盤輸入功能，貼上去的內容收不到，只會讓腳本卡住或存錯東西。需要輸入密碼的步驟，一律在真正的終端機裡做。
+- 如果你不小心在那種地方執行了安裝或設定腳本，**腳本會自動幫你開一個新的終端機視窗**（macOS 與常見的 Linux 桌面；macOS 第一次可能會跳出授權詢問，請按允許）。到新視窗裡繼續就好。這個自動開窗的功能作者還沒有在所有環境實測，如果沒有跳出視窗，請照上面的表自己開一個。
+
+---
+
+## 2. 下載
+
+在終端機輸入（這是一行，可以直接複製）：
+
+```bash
+git clone https://github.com/shirowhitee/art-director-kit.git
+cd art-director-kit
+```
+
+- **Windows 還沒有 git**：在 PowerShell 先執行 `winget install --id Git.Git -e`，裝完**關掉 PowerShell 再重開**，再執行上面的指令。或者到 GitHub 頁面按 **Code → Download ZIP**，解壓縮後用 `cd` 進入那個資料夾（Windows 的 `install.ps1` 之後會幫你補裝 git）。
+- **macOS** 第一次使用 git 時，如果提示要安裝「命令列開發人員工具」，按「安裝」，裝完重新執行即可。
+
+---
+
+## 3. 執行安裝
+
+### macOS、Linux
+
+```bash
+bash install.sh
+```
+
+### Windows
+
+在 PowerShell 裡進入下載的資料夾後執行：
+
+```powershell
+.\install.ps1
+```
+
+如果顯示「因為這個系統上已停用指令碼執行」，改用：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+> Windows 的 `install.ps1` 作者沒有環境可以測試，如果遇到問題請回報，謝謝。
+
+### 安裝時會看到什麼
+
+安裝腳本會一步一步做，**會先告訴你要下載什麼、多大，你按 Enter 同意才開始**。需要你回答的地方，答 `y` 再按 Enter 表示同意。
+
+1. **檢查核心運作的元件。** 列出 Python、git、Node.js、Pillow／numpy、Chrome、ffmpeg 的狀態：`✓` 有、`-` 沒有但可以不用、`✗` 必要但缺少（會告訴你怎麼補）。每一項是什麼、要不要裝，見下面的 3-A。
+2. **選擇要裝進哪些 AI 工具。** 偵測到的（例如你電腦上有 Claude Code、Codex、Cursor）會自動打勾。輸入編號可以切換，直接按 Enter 確認。
+3. **勾選要安裝的 skill。** 像這樣：
+
+   ```
+   [A] 美術與品牌
+     [x]  1  brand-identity     品牌視覺識別簡報…
+     [x]  2  svg-logo-designer  由描述產出多版本 SVG 標誌
+   [B] 簡報（PPT）
+     [ ]  5  pptx               建立、讀取、編輯 PowerPoint 簡報
+   [C] 網站設計
+     [ ]  6  frontend-design    …
+   ```
+
+   - `[x]` 是已勾選，`[ ]` 是沒勾。**美術與品牌**預設勾選，其他都是延伸，由你決定。
+   - 輸入**編號**切換單項：`5`，可以一次輸入多個：`5 6 7`，也可以用範圍：`6-9`。
+   - 輸入**字母**切換整組：`B` 勾選整個簡報組，`C` 勾選整個網站設計組，再輸入一次就取消。
+   - `all` 全選、`none` 全不選、`reset` 回到預設。
+   - 想要去背功能，勾最底下的「去背模型」（約 168 MB）。
+   - 選好後**直接按 Enter**。
+
+4. **安裝方式與下載清單。** 例如：
+
+   ```
+   安裝方式：輕量（用 git 直接下載，不需要 Node.js，也不會下載 Node.js）
+   這次可能會下載：
+     • 第三方 skill：5 個，來自 4 個 GitHub 倉庫（純文字與腳本，每個倉庫約數 MB）
+     • Python 套件 Pillow、numpy（約數十 MB，pip 下載）
+   開始安裝嗎？ [Y/n]
+   ```
+
+   看一眼，同意就按 Enter。
+5. **安裝。** 每個 skill 會顯示 `OK` 或 `✗`。失敗的重新執行同一個指令即可，已裝好的會自動略過。
+6. **安裝 art-director，以及 Python 套件**（會問你要不要用 pip 安裝 `pillow numpy`，答 `y`）。
+7. **安裝後自我檢查。** 自動跑一次健檢，確認剛裝的東西都正常（詳見 5-A）。
+
+最後看到「完成。接下來」就成功了。**請把 AI 工具重新開啟**，新的 skill 才會載入。
+
+想要跳過所有詢問、直接裝好：
+
+```bash
+bash install.sh --with ppt,web --agents claude-code,codex --yes
+```
+
+---
+
+## 3-A. 核心運作的元件：裝了什麼、為什麼、多大
+
+這個包需要的東西都列在這裡，安裝腳本不會偷偷多裝別的。
+
+| 元件 | 用在哪 | 必要嗎 | 大小 | 怎麼取得 |
+|---|---|---|---|---|
+| **Python 3.8 以上** | 生圖與後製腳本（`art-director` 的核心） | **必要** | macOS 已內建 | macOS：執行 `xcode-select --install`；Windows：`winget install Python.Python.3.12`；Linux：`sudo apt install python3 python3-pip` |
+| **Pillow、numpy** | 後製工具：裁切、合成、拼貼、摳背景 | **必要** | 約數十 MB（pip 下載） | 安裝腳本詢問後自動安裝 |
+| **git** | 下載本包，以及下載第三方 skill | **必要** | 通常電腦已有 | macOS 第一次用時會提示安裝；Windows：`winget install Git.Git` |
+| **Node.js** | **只用於「npx 安裝方式」**：由 `npx skills` 自動安裝與更新第三方 skill | **選用** | 約 40 MB | 見下面的說明，多數人**不需要裝** |
+| Cloudflare 免費帳號 | 生圖 | 要生圖才需要 | 雲端，不佔電腦 | 第 4 節 |
+| onnxruntime + 去背模型 | 去除任意背景 | 選用 | 約 168 MB 加數十 MB | 安裝時勾選「去背模型」 |
+| ffmpeg | 把靜態圖做成影片鏡頭、剪輯 | 做影片才需要 | 約數十 MB | 見第 8 節常見問題 |
+| Google Chrome | 用 HTML 排版再轉成圖（精確文字用） | 選用 | 通常電腦已有 | 官方網站下載 |
+
+### Node.js 是必要的嗎？
+
+**不是。** `art-director` 本身完全不需要 Node.js，它只是 Python 腳本。Node.js 唯一的用途是跑 `npx skills`，那是一個「自動把 skill 裝進各種 AI 工具」的工具。
+
+- 如果你用的是 **Claude Code、Codex、Cursor**（多數人），安裝腳本會用**輕量方式**：直接用 git 把 skill 的檔案複製到位。**不需要 Node.js，也不會下載它。** 結果和用 npx 裝的完全相同（作者逐檔比對過，差異 0 處）。
+- 只有在你選了**其他 AI 工具**（例如 Gemini CLI、Windsurf、Cline…），或你自己指定 `--npx` 時，才需要 Node.js。這時腳本會先說明，並問你要不要從官方網站下載（約 40 MB，驗證檔案沒被動過，不需要管理員密碼）。
+- 想強制不用 Node.js：`bash install.sh --light`。
+
+---
+
+## 4. 申請 Cloudflare 並取得 API
+
+生圖用的是 Cloudflare 的 Workers AI，**免費、不用信用卡**。你需要拿到兩串東西：**Account ID** 與 **API Token**。
+
+### 4-1. 註冊或登入
+
+1. 開啟 <https://dash.cloudflare.com/sign-up>。
+2. 輸入 Email 和密碼，到信箱點驗證連結。
+3. 如果問你要選方案，選 **Free**。
+
+### 4-2. 找到 Workers AI 的 REST API 頁面
+
+登入後，在左側選單點 **AI → Workers AI**，頁面上有一個 **Use REST API** 按鈕，點它。（下一步的腳本也會嘗試幫你直接打開，如果沒有跳到這一頁，就從左側選單自己點。）
+
+### 4-3. 複製 Account ID
+
+那一頁會顯示 **Account ID**，是 32 個英文字母和數字。把它複製起來，先放著。
+
+### 4-4. 建立 API Token
+
+1. 點 **Create a Workers AI API Token**。
+2. 畫面會自動填好設定。請確認：
+   - **Token name**：`Workers AI`（可以不改）。
+   - **Permissions** 有兩列，都是 `Account` / `Workers AI`，一列等級是 **Read**，另一列是 **Edit**。
+   - **Account Resources**：`Include` 你自己的帳號。
+3. 按最下面的 **Create API Token**。
+4. 下一頁會顯示 Token，旁邊有 **Copy** 按鈕。**這串只會顯示一次，關掉頁面就看不到了。** 先不要關。
+
+### 4-5. 保管好
+
+- Token 等於你帳號的鑰匙。**不要貼進 AI 對話、不要傳給別人、不要上傳到任何地方。** 每個人請用自己的帳號申請自己的。
+- 萬一外洩，回 Cloudflare 的 API Tokens 頁面刪掉它再建一個新的。
+
+---
+
+## 5. 把兩串密碼存進電腦
+
+在**真正的終端機**執行（macOS、Linux、Git Bash 都一樣）：
+
+```bash
+bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh
+```
+
+如果你只安裝了 Claude Code，路徑也可以是 `~/.claude/skills/art-director/scripts/setup-cloudflare.sh`。
+
+腳本會：
+
+1. 問你要不要幫你打開 Cloudflare 登入頁（按 Enter 就會打開）。
+2. 請你貼上 **Account ID**，按 Enter。這一欄會顯示出來，你可以核對。
+3. 請你貼上 **API Token**，按 Enter。**這一欄貼上時畫面不會顯示任何字，這是正常的**，貼完直接按 Enter。
+4. 自動連到 Cloudflare 驗證，成功會列出你的帳號可用的生圖模型。
+
+### 怎麼貼上
+
+| 系統 | 貼上的方法 |
+|---|---|
+| macOS 終端機 | `Cmd + V` |
+| Windows Git Bash | `Shift + Insert`，或在視窗上按滑鼠右鍵 |
+| Linux 終端機 | `Ctrl + Shift + V` |
+
+### 輸入錯誤怎麼辦
+
+| 訊息 | 原因與處理 |
+|---|---|
+| 沒有儲存：Account ID 應該是 32 位英數字 | 複製到的不是 Account ID，或多複製了別的字。回 4-3 重新複製。 |
+| 沒有儲存：Token 看起來不對 | **最常見原因是第二次貼的還是 Account ID。** 回 Cloudflare，確認剪貼簿裡是 Token 再貼。 |
+| 驗證失敗（HTTP 400 或 401、403） | Account ID 或 Token 不對，或 Token 缺少 Workers AI 的 Read 和 Edit 權限。腳本會自動把剛存的錯誤憑證刪掉，回 4-4 重新建立 Token 後再執行一次。 |
+| 連不上 Cloudflare | 網路或公司代理問題。憑證已存好，網路正常後再執行 `python3 ~/.agents/skills/art-director/scripts/gen.py --list-models` 驗證即可。 |
+
+---
+
+## 5-A. 檢查一切是否正常
+
+隨時可以做健檢，它會逐項確認並告訴你缺什麼、怎麼補：
+
+```bash
+bash install.sh --check            # 完整檢查（會連 Cloudflare 驗證憑證，不耗生圖額度）
+bash install.sh --check --quick    # 不連網路
+bash install.sh --check --live     # 另外真的生一張小圖，驗證整條生圖流程（會用掉一點每日額度）
+```
+
+或直接執行 skill 裡的檢查腳本：`bash ~/.agents/skills/art-director/scripts/check.sh`。你也可以直接對 AI 說：「幫我跑 art-director 的 check.sh 檢查」，它會替你執行並解釋結果。
+
+它會檢查：
+
+| 區塊 | 檢查什麼 |
+|---|---|
+| 核心運作的元件 | Python、Pillow／numpy、git、Node.js、Chrome、ffmpeg、去背模型 |
+| skill 安裝位置 | `art-director` 是否裝好、檔案是否完整、另外裝了多少 skill |
+| 腳本自我測試 | 在本機真的跑一次去背、裁邊、裁切、拼貼（不耗額度）；有去背模型就一併測去背 |
+| Cloudflare 生圖憑證 | 憑證檔是否存在、權限是否正確、憑證是否有效（`--live` 才會真的生圖） |
+
+結果符號：`✓` 正常、`-` 選用或可忽略、`✗` 有問題（旁邊會附修正方式）。有 `✗` 時代表必要的元件有問題，請先處理。安裝完成時，腳本也會自動跑一次 `--quick` 版。
+
+---
+
+## 6. 第一次使用
+
+重新開啟你的 AI 工具，直接用口語下指令。不需要記任何指令，skill 會自己被載入。
+
+先確認它裝好了：
+
+> 你現在有哪些美術相關的 skill？
+
+然後試試看：
+
+> 幫我替一個「智能報價系統」的產品介紹頁做三張情境插圖，風格是乾淨的扁平向量、藍綠色系。先給我看樣稿再定稿。
+
+它會先規劃要哪幾張圖、選模型、做樣稿給你挑，你選定後再做定稿，過程中會自己看圖、檢查有沒有亂碼字或變形。
+
+更多範例：
+
+- 「把這張圖的主體去背，放到另一張背景的右下角。」
+- 「做一張有準確中文標題的簡報封面。」（AI 生背景，標題用 HTML 排版，字才會正確。）
+- 「幫我做一份 10 頁的產品介紹簡報，每頁配圖。」（需要勾選簡報組 `pptx`。）
+
+---
+
+## 7. 額度與用量
+
+- Cloudflare 免費方案**每天 10,000 neurons**，所有模型共用。作者實測，一輪 6 個模型各出 3 張、再加幾個測試（約 26 張）就用完了。
+- 所以流程設計成**便宜的模型先出樣稿，確定方向才用貴的模型出定稿**。
+- 額度用完時，腳本會明確告訴你「今天的免費額度可能用完了」並停止。隔天再用，不要反覆重試。
+- 哪個模型每張花多少，作者還沒量。
+
+---
+
+## 8. 常見問題
+
+| 狀況 | 處理 |
+|---|---|
+| 說找不到 `node`、`npx` | 多數情況不需要 Node.js（見 3-A）。若你選的 AI 工具需要它，重新執行 `bash install.sh`，腳本會問你要不要下載；裝好後**新開一個終端機**。 |
+| 安裝 skill 時失敗、卡住、逾時 | 多半是網路或公司代理擋了 GitHub。換網路試試，或請 IT 協助放行 `github.com` 與 `nodejs.org`。重新執行同一個指令，已裝好的會略過。 |
+| 說 `No module named 'PIL'` | 缺 Python 套件。執行 `python3 -m pip install --user pillow numpy`。 |
+| pip 說 `externally-managed-environment` | 你的 Python 受系統管理。安裝腳本會問你要不要加 `--break-system-packages`（只裝到你的使用者目錄）。 |
+| 去背說找不到模型 | 沒有勾選或沒下載去背模型。執行 `bash install.sh --with-rmbg`。 |
+| 生圖回 `HTTP 400` | 參數被拒，多半是尺寸或模型名稱。請 AI 把完整錯誤訊息給你看。 |
+| 回 `503` 或逾時 | 該模型暫時忙碌，換一個模型或等幾分鐘。 |
+| AI 好像沒有用到 skill | 1. 重新開啟 AI 工具。 2. 把 `RULES-snippet.md` 的內容貼進你的 AI 工具的全域指示檔，讓它遇到設計任務時自動載入。 |
+| 需要用 HTML 轉圖，找不到 Chrome | 安裝 Google Chrome；Windows 的路徑通常是 `C:\Program Files\Google\Chrome\Application\chrome.exe`。 |
+| 想做影片但沒有 ffmpeg | macOS：`brew install ffmpeg`；Windows：`winget install ffmpeg`；Linux：`sudo apt install ffmpeg`。 |
+
+---
+
+## 9. 更新與移除
+
+```bash
+cd art-director-kit
+git pull                              # 取得這個包的新版（開發中，會持續更新）
+bash install.sh --core                # 更新 art-director（已安裝的其他 skill 會略過，並保留你自己的 notebook.md）
+npx skills update -g                  # 更新第三方 skill 到各自的最新版
+```
+
+移除某個 skill：
+
+```bash
+npx skills remove <skill 名稱> -g
+```
+
+移除 Cloudflare 憑證：刪掉資料夾 `~/.config/cloudflare-ai`。
+
+---
+
+## 10. 遇到問題
+
+請連同**完整的錯誤訊息**（可以把終端機畫面複製下來）寄給作者 Benny Lin：benny940718@gmail.com。請**不要**把 Account ID 或 API Token 附上去。

@@ -4,7 +4,7 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "0.1.0-dev"
+  version: "0.2.0-dev"
   status: 開發中，尚未是最終版
   contact: benny940718@gmail.com
 ---
@@ -29,7 +29,7 @@ Claude 自己不能直接生點陣圖，所以不要把「生圖」當成一個�
 
 **4. 做樣稿**：免費額度每天只有約 10,000 neurons，各模型共用，一輪比較就能用光。所以先用便宜模型（schnell、k4、phoenix）小批探索，每種構想 2 到 3 張；挑定方向再用 dev 出定稿。
 
-**5. 審稿**：自己用 Read 看每一張圖，逐項檢查，不合格就改規格重生，最多三輪，並說清楚每輪改了什麼：
+**5. 審稿**：自己打開並看每一張圖（用你的工具讀取圖片檔），逐項檢查，不合格就改規格重生，最多三輪，並說清楚每輪改了什麼：
 - 文字：有沒有亂碼字（即使提示詞寫 no text，螢幕和看板仍常出現亂碼）。
 - 形體：手、臉、物件結構是否畸形。
 - 一致：同一系列的風格、色調、線條粗細是否一致，色彩是否貼近專案色票。
@@ -74,14 +74,15 @@ Claude 自己不能直接生點陣圖，所以不要把「生圖」當成一個�
 
 ## 設定與工具
 
-憑證在 `~/.config/cloudflare-ai/account-id` 與 `api-token`（權限 600）。不要顯示、不要寫進專案檔或對話。第一次設定直接執行 `bash ~/.claude/skills/art-director/scripts/setup-cloudflare.sh`，它會引導你到 Cloudflare 申請免費帳號與 Token 並安全存檔。手動做法：Cloudflare 後台 AI → Workers AI → Use REST API，取得 Account ID 並建立 Workers AI API Token（Read＋Edit），在終端機分頁用 `read -s` 輸入；聊天框的 `!` 模式收不到輸入。
+憑證在 `~/.config/cloudflare-ai/account-id` 與 `api-token`（權限 600）。不要顯示、不要寫進專案檔或對話。第一次設定直接執行 scripts 資料夾裡的 `setup-cloudflare.sh`（`bash "$A/setup-cloudflare.sh"`，`$A` 見下方），它會引導你到 Cloudflare 申請免費帳號與 Token 並安全存檔。手動做法：Cloudflare 後台 AI → Workers AI → Use REST API，取得 Account ID 並建立 Workers AI API Token（Read＋Edit），在真正的終端機輸入（密碼欄位用 `read -s`，貼上時不會顯示）。聊天視窗的 `!` 模式收不到鍵盤輸入；從那裡執行 `setup-cloudflare.sh` 時，腳本會自動開一個新的終端機視窗。
 
 ```bash
-A=~/.claude/skills/art-director/scripts
-python3 -I $A/gen.py "prompt" --out out.jpg --model k9 --size 1536x864     # 生圖；--ref a.jpg 做編輯；--n 3 多張
-python3 -I $A/gen.py --list-models                                          # 帳號目前有哪些模型
-python3 -I $A/imgtool.py -h                                                 # 後製指令：rmbg keyout trim crop fit overlay grid round convert
-python3 -I $A/bench.py --models k9 phoenix --prompts flat                   # 實測題組，會耗額度，先看 references/models.md
+# 本 skill 的 scripts 位置依 AI 工具而異（Codex、Cursor 等用 ~/.agents/skills，Claude Code 用 ~/.claude/skills），先找到它：
+A=$(ls -d ~/.agents/skills/art-director/scripts ~/.claude/skills/art-director/scripts 2>/dev/null | head -1)
+python3 $A/gen.py "prompt" --out out.jpg --model k9 --size 1536x864     # 生圖；--ref a.jpg 做編輯；--n 3 多張
+python3 $A/gen.py --list-models                                          # 帳號目前有哪些模型
+python3 $A/imgtool.py -h                                                 # 後製指令：rmbg keyout trim crop fit overlay grid round convert
+python3 $A/bench.py --models k9 phoenix --prompts flat                   # 實測題組，會耗額度，先看 references/models.md
 ```
 
 額度用完時 `gen.py` 會明確說明並停止；等隔天再生，不要用迴圈硬打。去背需要本機模型 `~/.cache/imgtool/u2net.onnx`（約 168 MB），不存在時見 `references/models.md` 的下載說明，下載前要先取得使用者同意。
@@ -97,5 +98,5 @@ python3 -I $A/bench.py --models k9 phoenix --prompts flat                   # �
 
 ## 作者與授權
 
-作者：Benny Lin。目前為開發中版本（0.1.0-dev），尚未是最終版，內容可能變動。
+作者：Benny Lin。目前為開發中版本（0.2.0-dev），尚未是最終版，內容可能變動。
 授權：僅限個人使用，不得複製或轉散布。遇到問題請聯絡 benny940718@gmail.com。

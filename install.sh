@@ -1,160 +1,533 @@
 #!/usr/bin/env bash
-# 美術 skill 共享包安裝腳本（macOS／Linux；Windows 請用 Git Bash 或 WSL）
+# 美術 Skill 共享包 安裝腳本（macOS／Linux；Windows 請用 install.ps1，或在 Git Bash 執行本檔）
 #
-#   bash install.sh --list              只列出清單，不安裝
-#   bash install.sh                     互動：先裝核心，再逐組詢問要不要裝選用的
-#   bash install.sh --core              只裝核心
-#   bash install.sh --with video,game   核心 + 指定的選用組（組名見 --list）
-#   bash install.sh --all               核心 + 全部選用
-#   bash install.sh --dry-run ...       只顯示會做什麼，不實際安裝
-#   bash install.sh --with-rmbg ...     同時下載去背模型（約 168 MB）
-#   bash install.sh --yes ...           不再逐項詢問（不含下載模型，模型要加 --with-rmbg）
+#   bash install.sh                 互動模式：檢查元件 → 選擇 AI 工具 → 勾選要裝的 skill → 確認下載清單 → 安裝 → 自我檢查
+#   bash install.sh --list          只列出清單，不安裝
+#   bash install.sh --check         只做健檢（元件、skill、腳本、Cloudflare 憑證）；加 --quick 不連網、--live 真的生一張圖
+#   bash install.sh --core          不詢問，只裝核心（art-director + 美術與品牌）
+#   bash install.sh --with ppt,web  核心 + 指定的組（組名見 --list）
+#   bash install.sh --all           核心 + 全部
+#   bash install.sh --agents claude-code,codex   指定要裝進哪些 AI 工具（預設：偵測到的）
+#   bash install.sh --light         不使用 Node.js：用 git 直接下載 skill（只支援 Claude Code、Codex、Cursor）
+#   bash install.sh --npx           使用 npx skills 安裝（需要 Node.js；支援約 70 種 AI 工具）
+#   bash install.sh --with-rmbg     同時下載去背模型（約 168 MB）
+#   bash install.sh --force         已安裝的也重裝
+#   bash install.sh --dry-run ...   只顯示會做什麼，不實際執行
+#   bash install.sh --yes ...       遇到詢問一律用預設答案（優先用輕量方式、不下載 Node.js；去背模型需另加 --with-rmbg）
 #
-# 第三方 skill 都是從作者原本的 GitHub 倉庫用 `npx skills` 安裝，本包不轉載它們的內容。
-# 另外會把本包附的 art-director（生圖與後製流程）複製到 ~/.claude/skills/。
+# 第三方 skill 都是從作者原本的 GitHub 倉庫安裝，本包不轉載它們的內容。
+# 本包自帶的 art-director（生圖與後製流程）會一併安裝到你選的 AI 工具。
 
 KIT="$(cd "$(dirname "$0")" && pwd)"
 MANIFEST="$KIT/manifest.tsv"
-DEST="$HOME/.claude/skills"
+CHECK_SH="$KIT/skills/art-director/scripts/check.sh"
+VERSION="$(cat "$KIT/VERSION" 2>/dev/null)"
 MODEL_DIR="$HOME/.cache/imgtool"
 MODEL_URL="https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx"
 MODEL_SIZE=175997641
 MODEL_MD5="60024c5c889badc19c04ad937298a77b"
+NODE_BASE="https://nodejs.org/dist/latest-v24.x"
+LIGHT_AGENTS="claude-code codex cursor"   # 輕量方式（不用 Node）支援的 AI 工具，已實測
 
-LIST=0; DRY=0; YES=0; ALL=0; CORE_ONLY=0; WITH=""; RMBG=0
+LIST=0; DRY=0; YES=0; ALL=0; CORE_ONLY=0; WITH=""; RMBG=0; FORCE=0; AGENTS_ARG=""; MODE_ARG=""; CHECK=0; CHECK_ARGS=""
+ORIG_ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) LIST=1;; --dry-run) DRY=1;; --yes|-y) YES=1;; --all) ALL=1;;
     --core) CORE_ONLY=1;; --with) shift; WITH="$1";; --with-rmbg) RMBG=1;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0;;
+    --force) FORCE=1;; --agents) shift; AGENTS_ARG="$1";;
+    --light) MODE_ARG=light;; --npx) MODE_ARG=npx;;
+    --check) CHECK=1;; --quick|--live) CHECK_ARGS="$CHECK_ARGS $1";;
+    -h|--help) sed -n '2,23p' "$0"; exit 0;;
     *) echo "不認得的選項：$1（用 -h 看說明）"; exit 2;;
   esac
   shift
 done
 
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WIN=1;; *) WIN=0;; esac
+say() { printf '%s\n' "$*"; }
+is_tty() { [ "${ART_KIT_INTERACTIVE:-0}" = 1 ] || [ -t 0 ]; }
+ask() { # ask "問題" → 0 為是（預設否）
+  [ "$YES" = 1 ] && return 0
+  is_tty || return 1
+  read -r -p "$1 [y/N] " a; case "$a" in y|Y|yes|YES) return 0;; *) return 1;; esac
+}
+ask_yes() { # ask_yes "問題" → 0 為是（預設是，按 Enter 就同意）
+  [ "$YES" = 1 ] && return 0
+  is_tty || return 0
+  read -r -p "$1 [Y/n] " a; case "$a" in n|N|no|NO) return 1;; *) return 0;; esac
+}
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 label() {
   case "$1" in
-    design) echo "視覺設計與 UI";; brand) echo "品牌與標誌";; illustration) echo "插圖與海報";;
-    video) echo "影片";; webqa) echo "網頁品質與整修";; diagrams) echo "圖表與架構圖";;
-    game) echo "遊戲美術";; misc) echo "其他設計";; *) echo "$1";;
+    art) echo "美術與品牌";; ppt) echo "簡報（PPT）";; web) echo "網站設計";; video) echo "影片";;
+    diagrams) echo "圖表與架構圖";; game) echo "遊戲美術";; misc) echo "其他設計";; *) echo "$1";;
   esac
 }
-
 rows() { grep -v '^#' "$MANIFEST" | grep -v '^[[:space:]]*$'; }
+GROUP_ORDER="art ppt web video diagrams game misc"
 
-echo "美術 Skill 共享包 $(cat "$KIT/VERSION" 2>/dev/null)（開發中，尚未是最終版）｜作者 Benny Lin｜僅限個人使用，不得複製或轉散布"
-echo "遇到問題請聯絡 benny940718@gmail.com"
-echo
+say "美術 Skill 共享包 $VERSION（開發中，尚未是最終版）｜作者 Benny Lin｜僅限個人使用，不得複製或轉散布"
+say "遇到問題請聯絡 benny940718@gmail.com"
+say
+
+if [ "$CHECK" = 1 ]; then
+  [ -f "$CHECK_SH" ] || { say "找不到 $CHECK_SH"; exit 1; }
+  # shellcheck disable=SC2086
+  exec bash "$CHECK_SH" $CHECK_ARGS
+fi
 
 if [ "$LIST" = 1 ]; then
-  printf '%-5s %-14s %-28s %s\n' 層級 組別 skill 用途
-  rows | while IFS=$'\t' read -r tier group ldir skill repo flags purpose; do
-    printf '%-5s %-14s %-28s %s\n' "$tier" "$group" "$ldir" "$purpose"
+  for g in $GROUP_ORDER; do
+    rows | awk -F'\t' -v g="$g" '$2==g' | head -1 | grep -q . || continue
+    say "【$(label $g)】組名 $g"
+    rows | awk -F'\t' -v g="$g" '$2==g{printf "  %-30s %s%s\n", $3, $7, ($1=="core"?"  ← 預設勾選":"")}'
   done
-  echo
-  echo "另附（本包自帶）：art-director — 美術總監流程、Cloudflare 多模型生圖與編輯、圖片後製（去背／裁切／合成／拼貼）"
+  say
+  say "另附（本包自帶，一定會裝）：art-director — 美術總監流程、Cloudflare 多模型生圖與編輯、圖片後製（去背／裁切／合成／拼貼）"
   exit 0
 fi
 
-say() { printf '%s\n' "$*"; }
-ask() { # ask "問題" -> 0 為是
-  [ "$YES" = 1 ] && return 0
-  [ -t 0 ] || return 1
-  read -r -p "$1 [y/N] " a; case "$a" in y|Y|yes) return 0;; *) return 1;; esac
+# ---------- 沒有終端機可互動時，自動開一個新的終端機視窗 ----------
+relaunch_in_terminal() {
+  local cmd esc t
+  cmd="$(printf '%q ' "$@")"
+  case "$(uname -s)" in
+    Darwin)
+      esc="${cmd//\\/\\\\}"; esc="${esc//\"/\\\"}"
+      /usr/bin/osascript -e 'tell application "Terminal" to activate' \
+        -e "tell application \"Terminal\" to do script \"$esc\"" >/dev/null 2>&1 ;;
+    Linux)
+      for t in x-terminal-emulator gnome-terminal konsole xfce4-terminal xterm; do
+        if command -v "$t" >/dev/null 2>&1; then
+          case "$t" in
+            gnome-terminal|xfce4-terminal) "$t" -- bash -c "$cmd; echo; read -r -p '按 Enter 關閉'" >/dev/null 2>&1 & return 0;;
+            *) "$t" -e bash -c "$cmd; echo; read -r -p '按 Enter 關閉'" >/dev/null 2>&1 & return 0;;
+          esac
+        fi
+      done; return 1 ;;
+    *) return 1 ;;
+  esac
 }
-
-say "=== 1. 環境檢查 ==="
-MISSING=0
-command -v node >/dev/null 2>&1 && say "  node  $(node -v)" || { say "  ✗ 找不到 node（需要 Node.js 18 以上，https://nodejs.org）"; MISSING=1; }
-command -v npx  >/dev/null 2>&1 && say "  npx   OK" || { say "  ✗ 找不到 npx（隨 Node.js 安裝）"; MISSING=1; }
-command -v git  >/dev/null 2>&1 && say "  git   OK" || { say "  ✗ 找不到 git（npx skills 需要用它下載）"; MISSING=1; }
-PY="$(command -v python3 || command -v python)"
-[ -n "$PY" ] && say "  python $("$PY" -V 2>&1 | awk '{print $2}')" || { say "  ✗ 找不到 python3（art-director 的生圖與後製腳本需要）"; MISSING=1; }
-command -v ffmpeg >/dev/null 2>&1 && say "  ffmpeg OK（做影片鏡頭用）" || say "  - 沒有 ffmpeg（只有做影片才需要：macOS brew install ffmpeg）"
-if [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] || command -v google-chrome >/dev/null 2>&1; then
-  say "  Chrome OK（HTML 轉圖用）"; else say "  - 沒有 Chrome（用 HTML 排版轉圖才需要）"; fi
-if [ "$MISSING" = 1 ] && [ "$DRY" = 0 ]; then say "請先補齊上面標 ✗ 的項目再執行。"; exit 1; fi
-say
-
-# 選擇要裝的選用組
-SEL=" "
-if [ "$CORE_ONLY" = 0 ]; then
-  for g in video webqa diagrams game misc; do
-    take=0
-    if [ "$ALL" = 1 ]; then take=1
-    elif [ -n "$WITH" ] && echo ",$WITH," | grep -q ",$g,"; then take=1
-    elif [ -z "$WITH" ] && [ "$ALL" = 0 ] && [ "$YES" = 0 ] && [ -t 0 ]; then
-      names="$(rows | awk -F'\t' -v g="$g" '$2==g{printf "%s ", $3}')"
-      say "選用組「$(label $g)」：$names"
-      ask "  要安裝這一組嗎？" && take=1
-    fi
-    [ "$take" = 1 ] && SEL="$SEL$g "
-  done
+NEEDS_CHOICE=1
+{ [ "$CORE_ONLY" = 1 ] || [ "$ALL" = 1 ] || [ -n "$WITH" ] || [ "$YES" = 1 ] || [ "$DRY" = 1 ]; } && NEEDS_CHOICE=0
+if [ "$NEEDS_CHOICE" = 1 ] && ! is_tty; then
+  say "目前這裡不是可以打字互動的終端機（例如在聊天視窗的 ! 模式）。"
+  if relaunch_in_terminal bash "$0" "${ORIG_ARGS[@]}"; then
+    say "已在新的終端機視窗開始安裝，請到那個視窗操作。"; exit 0
+  fi
+  say "無法自動開啟終端機，改為不詢問、只安裝核心。要自己選擇請在終端機執行：bash install.sh"
+  CORE_ONLY=1
 fi
 
-say "=== 2. 安裝 skill（來源：各作者的 GitHub 倉庫）==="
-OK=0; SKIP=0; FAIL=0; FAILED=""
-ROWS_FILE="$(mktemp)"; LOG_FILE="$(mktemp)"
-rows > "$ROWS_FILE"
-# 從檔案讀清單（fd 3），npx 另外接 /dev/null，避免它把清單當鍵盤輸入吞掉
-while IFS=$'\t' read -r -u 3 tier group ldir skill repo flags purpose; do
-  [ "$flags" = "-" ] && flags=""
-  if [ "$tier" = "opt" ] && [ "${SEL#* $group }" = "$SEL" ]; then continue; fi
-  if [ -d "$DEST/$ldir" ]; then echo "  略過 $ldir（已安裝）"; SKIP=$((SKIP+1)); continue; fi
-  cmd="npx --yes skills add $repo --skill \"$skill\" $flags -g -a claude-code -y"
-  if [ "$DRY" = 1 ]; then echo "  [dry-run] $cmd"; continue; fi
-  echo "  安裝 $ldir  ←  $repo"
-  if ( cd "$HOME" && eval "$cmd" ) </dev/null >"$LOG_FILE" 2>&1 && [ -d "$DEST/$ldir" ]; then
-    echo "    OK"; OK=$((OK+1))
-  else
-    echo "    ✗ 失敗，日誌最後幾行："; tail -5 "$LOG_FILE" | sed 's/^/      /'
-    FAIL=$((FAIL+1)); FAILED="$FAILED $ldir"
+# ---------- 工具函式 ----------
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+node_ok() {
+  command -v node >/dev/null 2>&1 && command -v npx >/dev/null 2>&1 || return 1
+  [ "$(node -p 'parseInt(process.versions.node)' 2>/dev/null || echo 0)" -ge 18 ]
+}
+find_python() {
+  local c
+  for c in python3 python; do
+    command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3,8) else 1)' >/dev/null 2>&1 && { echo "$c"; return 0; }
+  done; return 1
+}
+persist_path() { # 把 ~/.local/node/bin 加進 shell 設定檔（要先同意）
+  local rc line='export PATH="$HOME/.local/node/bin:$PATH"  # 美術 Skill 共享包加入（Node.js）'
+  case "$SHELL" in *zsh) rc="$HOME/.zshrc";; *) rc="$HOME/.bashrc"; [ "$(uname -s)" = Darwin ] && rc="$HOME/.bash_profile";; esac
+  if [ -f "$rc" ] && grep -qF '.local/node/bin' "$rc"; then return 0; fi
+  if ask "  要把 Node.js 的路徑加進 $rc 嗎？（不加的話，之後開新終端機會找不到 node）"; then
+    printf '\n%s\n' "$line" >> "$rc"; say "  已寫入 $rc；新開的終端機才會生效。"
+  else say "  沒有寫入。之後每次使用前請先執行：export PATH=\"\$HOME/.local/node/bin:\$PATH\""; fi
+}
+install_node() {
+  [ "$WIN" = 1 ] && { say "  Windows 請改用 install.ps1（會用 winget 安裝 Node.js），或到 https://nodejs.org 下載 LTS。"; return 1; }
+  command -v curl >/dev/null 2>&1 || { say "  需要 curl 才能自動下載，請自行安裝 Node.js 18+：https://nodejs.org"; return 1; }
+  if command -v brew >/dev/null 2>&1 && ask "  偵測到 Homebrew，用它安裝 Node.js 嗎？"; then
+    [ "$DRY" = 1 ] && { say "  [dry-run] brew install node"; return 0; }
+    brew install node && return 0 || say "  brew 安裝失敗，改用官方下載。"
   fi
-done 3< "$ROWS_FILE"
-rm -f "$ROWS_FILE" "$LOG_FILE"
-if [ "$DRY" = 0 ]; then
+  local os arch sums file sha dir line
+  case "$(uname -s)" in Darwin) os=darwin;; Linux) os=linux;; *) say "  不支援的系統，請自行安裝 Node.js"; return 1;; esac
+  case "$(uname -m)" in x86_64|amd64) arch=x64;; arm64|aarch64) arch=arm64;; *) say "  不支援的 CPU 架構 $(uname -m)"; return 1;; esac
+  say "  將從 nodejs.org 官方下載 Node.js LTS（約 40 MB，驗證 SHA256），安裝到 ~/.local/node，不需要管理員密碼。"
+  ask "  要這樣做嗎？" || { say "  略過。"; return 1; }
+  [ "$DRY" = 1 ] && { say "  [dry-run] 下載 $NODE_BASE/…-$os-$arch.tar.gz 並驗證 SHA256"; return 0; }
+  sums="$(curl -fsSL "$NODE_BASE/SHASUMS256.txt")" || { say "  ✗ 連不上 nodejs.org（公司網路或代理？）"; return 1; }
+  line="$(printf '%s\n' "$sums" | grep -E " node-v[0-9.]+-$os-$arch\.tar\.gz$" | head -1)"
+  sha="${line%% *}"; file="${line##* }"
+  [ -n "$file" ] || { say "  ✗ 找不到對應的安裝檔"; return 1; }
+  mkdir -p "$HOME/.local" && curl -fL --progress-bar -o "$HOME/.local/$file" "$NODE_BASE/$file" || { say "  ✗ 下載失敗"; return 1; }
+  if [ "$(sha256 "$HOME/.local/$file")" != "$sha" ]; then rm -f "$HOME/.local/$file"; say "  ✗ SHA256 不符，已刪除，不使用"; return 1; fi
+  say "  SHA256 驗證通過"
+  dir="${file%.tar.gz}"
+  tar -xzf "$HOME/.local/$file" -C "$HOME/.local" && rm -f "$HOME/.local/$file" || { say "  ✗ 解壓縮失敗"; return 1; }
+  rm -rf "$HOME/.local/node" && ln -s "$HOME/.local/$dir" "$HOME/.local/node"
+  export PATH="$HOME/.local/node/bin:$PATH"
+  persist_path
+  node_ok && say "  Node.js $(node -v) 安裝完成" || { say "  ✗ 安裝後仍找不到 node"; return 1; }
+}
+
+# ---------- 1. 檢查核心運作的元件 ----------
+say "=== 1. 檢查核心運作的元件 ==="
+PY="$(find_python)"
+HAVE_GIT=0; command -v git >/dev/null 2>&1 && HAVE_GIT=1
+HAVE_NODE=0; node_ok && HAVE_NODE=1
+PREREQ_FAIL=0
+if [ -n "$PY" ]; then say "  ✓ Python $("$PY" -V 2>&1 | awk '{print $2}')　　必要　生圖與後製腳本要用"; else
+  say "  ✗ Python 3.8 以上　　必要　生圖與後製腳本要用"
+  case "$(uname -s)" in Darwin) say "      macOS：執行 xcode-select --install 會一併裝好，或到 https://www.python.org 下載。";;
+    Linux) say "      Linux：sudo apt install python3 python3-pip。";; *) say "      請到 https://www.python.org 安裝，勾選 Add to PATH。";; esac
+  PREREQ_FAIL=1
+fi
+if [ "$HAVE_GIT" = 1 ]; then say "  ✓ git　　　　　　　　必要　下載第三方 skill"; else
+  say "  ✗ git　　　　　　　　必要　下載第三方 skill"
+  case "$(uname -s)" in Darwin) say "      macOS：在終端機執行 xcode-select --install，裝完再執行本腳本。";;
+    Linux) say "      Linux：sudo apt install git。";; *) say "      請安裝 Git for Windows：https://git-scm.com";; esac
+fi
+if [ "$HAVE_NODE" = 1 ]; then say "  ✓ Node.js $(node -v)　　選用　只用於 npx 安裝方式；沒有也能用輕量方式安裝"
+else say "  - Node.js　　　　　　選用　只用於 npx 安裝方式；沒有也能用輕量方式安裝（不需要下載它）"; fi
+command -v ffmpeg >/dev/null 2>&1 && say "  ✓ ffmpeg　　　　　　　選用　做影片用" || say "  - ffmpeg　　　　　　　選用　只有做影片才需要"
+{ [ -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" ] || command -v google-chrome >/dev/null 2>&1 || command -v chrome >/dev/null 2>&1; } \
+  && say "  ✓ Chrome　　　　　　　選用　HTML 排版轉圖用" || say "  - Chrome　　　　　　　選用　用 HTML 排版轉圖才需要"
+if [ -n "$PY" ] && "$PY" -c "import PIL, numpy" >/dev/null 2>&1; then say "  ✓ Pillow、numpy　　　必要　後製工具"; else say "  - Pillow、numpy　　　必要　後製工具（稍後會問你要不要安裝）"; fi
+if [ "$PREREQ_FAIL" = 1 ] && [ "$DRY" = 0 ]; then say; say "請先補齊上面標 ✗ 的 Python，再重新執行 bash install.sh。"; exit 1; fi
+say
+
+# ---------- 2. 選擇 AI 工具 ----------
+# 格式：agent 名稱|顯示名稱|偵測用的資料夾（空白表示無法偵測）
+AGENT_DEFS="claude-code|Claude Code|$HOME/.claude
+codex|OpenAI Codex|$HOME/.codex
+cursor|Cursor|$HOME/.cursor
+gemini-cli|Gemini CLI|$HOME/.gemini
+github-copilot|GitHub Copilot|
+windsurf|Windsurf|$HOME/.codeium
+opencode|opencode|$HOME/.config/opencode
+cline|Cline|$HOME/.cline
+kiro-cli|Kiro|$HOME/.kiro
+trae|Trae|$HOME/.trae
+qwen-code|Qwen Code|$HOME/.qwen"
+
+choose_agents() {
+  local names=() disp=() pth=() chk=() i=0 n d p any=0 extra="" input tok total mark det
+  while IFS='|' read -r n d p; do
+    names[$i]="$n"; disp[$i]="$d"; pth[$i]="$p"; chk[$i]=0
+    if [ -n "$p" ] && [ -d "$p" ]; then chk[$i]=1; any=1; fi
+    i=$((i+1))
+  done <<EOF
+$AGENT_DEFS
+EOF
+  total=$i
+  [ "$any" = 0 ] && chk[0]=1
+  if [ -n "$AGENTS_ARG" ]; then SEL_AGENTS="$(printf '%s' "$AGENTS_ARG" | tr ',' ' ')"; return; fi
+  if ! is_tty || [ "$YES" = 1 ]; then
+    SEL_AGENTS=""; for ((i=0;i<total;i++)); do [ "${chk[$i]}" = 1 ] && SEL_AGENTS="$SEL_AGENTS ${names[$i]}"; done
+    SEL_AGENTS="${SEL_AGENTS# }"; return
+  fi
+  while true; do
+    say "要把 skill 安裝到哪些 AI 工具？（偵測到的已預先勾選）"
+    for ((i=0;i<total;i++)); do
+      mark=" "; [ "${chk[$i]}" = 1 ] && mark="x"
+      det=""; [ -n "${pth[$i]}" ] && [ -d "${pth[$i]}" ] && det="  ← 已偵測到"
+      printf '  [%s] %2d  %s%s\n' "$mark" "$((i+1))" "${disp[$i]}" "$det"
+    done
+    [ -n "$extra" ] && say "  其他已加入：$extra"
+    say "  輸入編號切換勾選（可多個，例：1 3），輸入 +名稱 加入清單以外的工具（例：+roo），直接按 Enter 確認。"
+    read -r -p "> " input || input=""
+    [ -z "$input" ] && break
+    for tok in $(printf '%s' "$input" | tr ',' ' '); do
+      case "$tok" in
+        +*) extra="$extra ${tok#+}";;
+        *[!0-9]*|"") say "  看不懂：$tok";;
+        *) if [ "$tok" -ge 1 ] && [ "$tok" -le "$total" ]; then
+             i=$((tok-1)); if [ "${chk[$i]}" = 1 ]; then chk[$i]=0; else chk[$i]=1; fi
+           else say "  沒有編號 $tok"; fi;;
+      esac
+    done
+    say
+  done
+  SEL_AGENTS=""; for ((i=0;i<total;i++)); do [ "${chk[$i]}" = 1 ] && SEL_AGENTS="$SEL_AGENTS ${names[$i]}"; done
+  SEL_AGENTS="$(printf '%s %s' "$SEL_AGENTS" "$extra" | tr -s ' ' | sed 's/^ //;s/ $//')"
+}
+say "=== 2. 選擇要裝進哪些 AI 工具 ==="
+choose_agents
+[ -n "$SEL_AGENTS" ] || SEL_AGENTS="claude-code"
+say "  將安裝到：$SEL_AGENTS"
+say
+
+# ---------- 3. 勾選要安裝的 skill ----------
+IT_LDIR=(); IT_SKILL=(); IT_REPO=(); IT_FLAGS=(); IT_PURPOSE=(); IT_GRP=(); IT_CHK=(); IT_DEF=()
+n=0
+for g in $GROUP_ORDER; do
+  while IFS=$'\t' read -r tier group ldir skill repo flags purpose; do
+    [ "$group" = "$g" ] || continue
+    [ "$flags" = "-" ] && flags=""
+    IT_LDIR[$n]="$ldir"; IT_SKILL[$n]="$skill"; IT_REPO[$n]="$repo"; IT_FLAGS[$n]="$flags"
+    IT_PURPOSE[$n]="$purpose"; IT_GRP[$n]="$group"
+    if [ "$tier" = "core" ]; then IT_DEF[$n]=1; else IT_DEF[$n]=0; fi
+    IT_CHK[$n]="${IT_DEF[$n]}"; n=$((n+1))
+  done < <(rows)
+done
+NSK=$n
+RMBG_IDX=$NSK
+IT_LDIR[$RMBG_IDX]="__rmbg__"; IT_PURPOSE[$RMBG_IDX]="去背模型 u2net（約 168 MB，從 GitHub 下載並驗證；用來去除任意背景）"
+IT_GRP[$RMBG_IDX]="extra"; IT_DEF[$RMBG_IDX]=0; IT_CHK[$RMBG_IDX]=$RMBG
+TOTAL=$((NSK+1))
+
+apply_flags() {
+  local i g
+  for ((i=0;i<NSK;i++)); do
+    g="${IT_GRP[$i]}"
+    if [ "$ALL" = 1 ]; then IT_CHK[$i]=1
+    elif [ -n "$WITH" ] && echo ",$WITH," | grep -q ",$g,"; then IT_CHK[$i]=1; fi
+  done
+}
+group_letter() { local idx=0 g; for g in $GROUP_ORDER extra; do [ "$g" = "$1" ] && { printf "\\$(printf '%03o' $((65+idx)))"; return; }; idx=$((idx+1)); done; }
+group_of_letter() {
+  local want idx=0 g up
+  up="$(printf '%s' "$1" | tr '[:lower:]' '[:upper:]')"; want=$(( $(printf '%d' "'$up") - 65 ))
+  for g in $GROUP_ORDER extra; do [ "$idx" = "$want" ] && { echo "$g"; return; }; idx=$((idx+1)); done
+}
+show_menu() {
+  local i g last="" mark
+  for ((i=0;i<TOTAL;i++)); do
+    g="${IT_GRP[$i]}"
+    if [ "$g" != "$last" ]; then
+      if [ "$g" = extra ]; then say "[$(group_letter extra)] 額外下載"; else say "[$(group_letter $g)] $(label $g)"; fi; last="$g"
+    fi
+    mark=" "; [ "${IT_CHK[$i]}" = 1 ] && mark="x"
+    if [ "$g" = extra ]; then printf '  [%s] %2d  %s\n' "$mark" "$((i+1))" "${IT_PURPOSE[$i]}"
+    else printf '  [%s] %2d  %-28s %s\n' "$mark" "$((i+1))" "${IT_LDIR[$i]}" "${IT_PURPOSE[$i]}"; fi
+  done
+}
+toggle_group() {
+  local g="$1" i anyoff=0
+  for ((i=0;i<TOTAL;i++)); do [ "${IT_GRP[$i]}" = "$g" ] && [ "${IT_CHK[$i]}" = 0 ] && anyoff=1; done
+  for ((i=0;i<TOTAL;i++)); do
+    if [ "${IT_GRP[$i]}" = "$g" ]; then if [ "$anyoff" = 1 ]; then IT_CHK[$i]=1; else IT_CHK[$i]=0; fi; fi
+  done
+}
+choose_skills() {
+  local input tok a b i g
+  while true; do
+    say "要安裝哪些 skill？（art-director 一定會裝；已勾選的有 [x]）"
+    show_menu
+    say "  輸入編號切換勾選（可多個或範圍，例：5 7-9）、輸入字母切換整組（例：B）、"
+    say "  all 全選、none 全不選、reset 回到預設。直接按 Enter 確認。"
+    read -r -p "> " input || input=""
+    [ -z "$input" ] && break
+    for tok in $(printf '%s' "$(lower "$input")" | tr ',' ' '); do
+      case "$tok" in
+        all) for ((i=0;i<NSK;i++)); do IT_CHK[$i]=1; done;;
+        none) for ((i=0;i<TOTAL;i++)); do IT_CHK[$i]=0; done;;
+        reset) for ((i=0;i<TOTAL;i++)); do IT_CHK[$i]="${IT_DEF[$i]}"; done;;
+        [0-9]*-[0-9]*) a="${tok%-*}"; b="${tok#*-}"
+          for ((i=a;i<=b;i++)); do
+            if [ "$i" -ge 1 ] && [ "$i" -le "$TOTAL" ]; then
+              if [ "${IT_CHK[$((i-1))]}" = 1 ]; then IT_CHK[$((i-1))]=0; else IT_CHK[$((i-1))]=1; fi
+            fi
+          done;;
+        [0-9]*) if [ "$tok" -ge 1 ] 2>/dev/null && [ "$tok" -le "$TOTAL" ]; then
+                  i=$((tok-1)); if [ "${IT_CHK[$i]}" = 1 ]; then IT_CHK[$i]=0; else IT_CHK[$i]=1; fi
+                else say "  沒有編號 $tok"; fi;;
+        [a-z]) g="$(group_of_letter "$tok")"; if [ -n "$g" ]; then toggle_group "$g"; else say "  沒有組別 $tok"; fi;;
+        *) say "  看不懂：$tok";;
+      esac
+    done
+    say
+  done
+}
+say "=== 3. 選擇要安裝的 skill ==="
+if [ "$CORE_ONLY" = 0 ]; then apply_flags; fi
+if [ "$CORE_ONLY" = 0 ] && [ "$ALL" = 0 ] && [ -z "$WITH" ] && [ "$YES" = 0 ] && is_tty; then choose_skills; fi
+[ "$RMBG" = 1 ] && IT_CHK[$RMBG_IDX]=1
+cnt=0; REPOS=""
+for ((i=0;i<NSK;i++)); do
+  if [ "${IT_CHK[$i]}" = 1 ]; then cnt=$((cnt+1)); echo "$REPOS" | grep -qx "${IT_REPO[$i]}" || REPOS="$REPOS
+${IT_REPO[$i]}"; fi
+done
+NREPO="$(printf '%s\n' "$REPOS" | grep -c .)"
+say "  已選 $cnt 個第三方 skill，加上 art-director。"
+say
+
+# ---------- 4. 決定安裝方式，並列出這次會下載的東西 ----------
+agents_light_ok() { local a; for a in $SEL_AGENTS; do case " $LIGHT_AGENTS " in *" $a "*) ;; *) return 1;; esac; done; return 0; }
+MODE=npx
+if [ "$cnt" = 0 ]; then MODE=none
+elif [ "$MODE_ARG" = light ]; then
+  agents_light_ok && MODE=light || { say "  --light 只支援 $LIGHT_AGENTS；你選的工具需要 Node.js，改用 npx 方式。"; MODE=npx; }
+elif [ "$MODE_ARG" = npx ]; then MODE=npx
+elif [ "$HAVE_NODE" = 1 ]; then MODE=npx
+elif agents_light_ok; then MODE=light
+else MODE=npx; fi
+
+say "=== 4. 安裝方式與下載清單 ==="
+case "$MODE" in
+  none) say "  這次沒有選第三方 skill，只會安裝 art-director。";;
+  light) say "  安裝方式：輕量（用 git 直接下載，不需要 Node.js，也不會下載 Node.js）";;
+  npx) say "  安裝方式：npx skills（需要 Node.js；支援你選的 AI 工具）";;
+esac
+if [ "$MODE" = npx ] && [ "$HAVE_NODE" = 0 ]; then say "  ⚠ 你的電腦沒有 Node.js，而你選的 AI 工具（或 --npx）需要它，所以會先下載安裝 Node.js。"; fi
+say "  這次可能會下載："
+[ "$cnt" -gt 0 ] && say "    • 第三方 skill：$cnt 個，來自 $NREPO 個 GitHub 倉庫（純文字與腳本，每個倉庫約數 MB）"
+[ "$MODE" = npx ] && [ "$HAVE_NODE" = 0 ] && say "    • Node.js 約 40 MB（官方網站，驗證 SHA256，裝在你的使用者資料夾，不需要管理員密碼）"
+if [ -z "$PY" ] || ! "$PY" -c "import PIL, numpy" >/dev/null 2>&1; then say "    • Python 套件 Pillow、numpy（約數十 MB，pip 下載）"; fi
+[ "${IT_CHK[$RMBG_IDX]}" = 1 ] && say "    • 去背模型 u2net 約 168 MB，另外還有 Python 套件 onnxruntime（約數十 MB）"
+say "    以上都是下載到你自己的電腦，只在你同意的情況下進行。"
+if [ "$MODE" = npx ] && [ "$HAVE_NODE" = 0 ] && [ "$DRY" = 0 ]; then
+  say
+  if agents_light_ok; then
+    say "  提醒：你選的 AI 工具其實可以用輕量方式（不用 Node.js）。"
+    ask_yes "  改用輕量方式，不下載 Node.js 嗎？" && MODE=light
+  fi
+  if [ "$MODE" = npx ]; then
+    say "  需要先安裝 Node.js："
+    install_node || { say "  ✗ 沒有 Node.js 無法用 npx 方式安裝。可以改選 Claude Code／Codex／Cursor 並使用 --light。"; exit 1; }
+    HAVE_NODE=1
+  fi
+fi
+if ! ask_yes "  開始安裝嗎？"; then say "已取消。"; exit 0; fi
+say
+
+# ---------- 5. 安裝第三方 skill ----------
+installed_anywhere() { [ -e "$HOME/.agents/skills/$1" ] || [ -e "$HOME/.claude/skills/$1" ]; }
+want_claude() { case " $SEL_AGENTS " in *" claude-code "*) return 0;; *) return 1;; esac; }
+link_for_claude() { # link_for_claude 名稱：讓 Claude Code 看得到 ~/.agents/skills/<名稱>
+  want_claude || return 0
+  mkdir -p "$HOME/.claude/skills"
+  if [ -e "$HOME/.claude/skills/$1" ] && [ ! -L "$HOME/.claude/skills/$1" ]; then return 0; fi   # 已有真實資料夾就不動它
+  rm -f "$HOME/.claude/skills/$1"
+  if [ "$WIN" = 1 ]; then cp -R "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"
+  else ln -s "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"; fi
+}
+CACHE_DIR=""
+fetch_repo() { # fetch_repo owner/repo → 印出本機路徑
+  local repo="$1" d
+  d="$CACHE_DIR/$(printf '%s' "$repo" | tr '/' '_')"
+  if [ ! -d "$d" ]; then GIT_TERMINAL_PROMPT=0 git clone --depth 1 -q "https://github.com/$repo.git" "$d" </dev/null >/dev/null 2>&1 || return 1; fi
+  printf '%s' "$d"
+}
+find_skill_dir() { # find_skill_dir 倉庫路徑 skill名稱 → 印出該 skill 資料夾（比對 SKILL.md 開頭的 name）
+  local repo="$1" want f nm best="" blen=99999 len
+  want="$(lower "$2")"
+  while IFS= read -r f; do
+    nm="$(awk 'BEGIN{n=0} /^---[ \t\r]*$/{n++; if(n==2) exit; next} n==1 && /^name:/{sub(/^name:[ \t]*/,""); gsub(/\r/,""); gsub(/^["'\''"]|["'\''"]$/,""); print; exit}' "$f")"
+    if [ "$(lower "$nm")" = "$want" ]; then
+      len=${#f}; if [ "$len" -lt "$blen" ]; then best="$(dirname "$f")"; blen=$len; fi
+    fi
+  done < <(find "$repo" -name SKILL.md -not -path '*/.git/*' -not -path '*/node_modules/*' 2>/dev/null)
+  [ -n "$best" ] && printf '%s' "$best"
+}
+direct_install() { # direct_install ldir skill repo
+  local ldir="$1" skill="$2" repo="$3" rdir sdir
+  rdir="$(fetch_repo "$repo")" || { say "    ✗ 下載倉庫失敗（網路或公司代理？）"; return 1; }
+  sdir="$(find_skill_dir "$rdir" "$skill")"
+  [ -n "$sdir" ] || { say "    ✗ 在倉庫裡找不到名為「$skill」的 skill"; return 1; }
+  mkdir -p "$HOME/.agents/skills"
+  rm -rf "$HOME/.agents/skills/$ldir"; cp -R "$sdir" "$HOME/.agents/skills/$ldir" || return 1
+  link_for_claude "$ldir"
+}
+say "=== 5. 安裝第三方 skill（來源：各作者的 GitHub 倉庫）==="
+OK=0; SKIP=0; FAIL=0; FAILED=""; LOG_FILE="$(mktemp)"
+[ "$MODE" = light ] && CACHE_DIR="$(mktemp -d)"   # 輕量方式：同一個倉庫只 clone 一次
+if [ "$cnt" -gt 0 ] && [ "$HAVE_GIT" = 0 ]; then
+  say "  ✗ 沒有 git，無法下載第三方 skill。請先安裝 git 再重新執行；這次只會安裝 art-director。"
+  cnt=0
+fi
+for ((i=0;i<NSK;i++)); do
+  [ "$cnt" -gt 0 ] || break
+  [ "${IT_CHK[$i]}" = 1 ] || continue
+  ldir="${IT_LDIR[$i]}"
+  if [ "$FORCE" = 0 ] && installed_anywhere "$ldir"; then say "  略過 $ldir（已安裝；要重裝請加 --force）"; SKIP=$((SKIP+1)); continue; fi
+  if [ "$MODE" = light ]; then
+    if [ "$DRY" = 1 ]; then say "  [dry-run] git clone --depth 1 https://github.com/${IT_REPO[$i]}.git → 取出「${IT_SKILL[$i]}」→ ~/.agents/skills/$ldir"; continue; fi
+    say "  安裝 $ldir  ←  ${IT_REPO[$i]}"
+    if direct_install "$ldir" "${IT_SKILL[$i]}" "${IT_REPO[$i]}" && installed_anywhere "$ldir"; then say "    OK"; OK=$((OK+1)); else FAIL=$((FAIL+1)); FAILED="$FAILED $ldir"; fi
+  else
+    cmd="npx --yes skills add ${IT_REPO[$i]} --skill \"${IT_SKILL[$i]}\" ${IT_FLAGS[$i]} -g -a $SEL_AGENTS -y"
+    if [ "$DRY" = 1 ]; then say "  [dry-run] $cmd"; continue; fi
+    say "  安裝 $ldir  ←  ${IT_REPO[$i]}"
+    if ( cd "$HOME" && eval "$cmd" ) </dev/null >"$LOG_FILE" 2>&1 && installed_anywhere "$ldir"; then
+      say "    OK"; OK=$((OK+1))
+    else
+      say "    ✗ 失敗，日誌最後幾行："; tail -5 "$LOG_FILE" | sed 's/^/      /'
+      FAIL=$((FAIL+1)); FAILED="$FAILED $ldir"
+    fi
+  fi
+done
+rm -f "$LOG_FILE"; [ -n "$CACHE_DIR" ] && rm -rf "$CACHE_DIR"
+if [ "$DRY" = 0 ] && [ "$cnt" -gt 0 ]; then
   say "  結果：成功 $OK、已安裝略過 $SKIP、失敗 $FAIL${FAILED:+（失敗：$FAILED）}"
   [ "$FAIL" -gt 0 ] && say "  失敗的可以重跑同一個指令，已裝好的會自動略過。"
 fi
 say
 
-say "=== 3. 安裝 art-director（本包自帶）==="
-SRC="$KIT/skills/art-director"
+# ---------- 6. 安裝 art-director ----------
+say "=== 6. 安裝 art-director（本包自帶）==="
+AD_SRC="$KIT/skills/art-director"
 if [ "$DRY" = 1 ]; then
-  say "  [dry-run] 複製 $SRC → $DEST/art-director（保留你既有的 notebook.md）"
+  say "  [dry-run] 安裝 $AD_SRC 到 $SEL_AGENTS（保留你既有的 notebook.md）"
 else
-  mkdir -p "$DEST"
   KEEP=""
-  if [ -f "$DEST/art-director/notebook.md" ]; then KEEP="$(mktemp)"; cp "$DEST/art-director/notebook.md" "$KEEP"; fi
-  mkdir -p "$DEST/art-director"
-  cp -R "$SRC/." "$DEST/art-director/"
-  [ -n "$KEEP" ] && { cp "$KEEP" "$DEST/art-director/notebook.md"; rm -f "$KEEP"; say "  已更新，並保留你自己的 notebook.md"; } || say "  已安裝"
+  for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do
+    if [ -f "$d/notebook.md" ] && [ -z "$KEEP" ]; then KEEP="$(mktemp)"; cp "$d/notebook.md" "$KEEP"; fi
+  done
+  AD_OK=0
+  if agents_light_ok; then   # 不需要 Node.js：直接複製
+    mkdir -p "$HOME/.agents/skills"; rm -rf "$HOME/.agents/skills/art-director"
+    cp -R "$AD_SRC" "$HOME/.agents/skills/art-director" && { link_for_claude art-director; AD_OK=1; }
+  elif node_ok; then
+    AD_LOG="$(mktemp)"
+    ( cd "$HOME" && eval "npx --yes skills add \"$AD_SRC\" -g -a $SEL_AGENTS -y" ) </dev/null >"$AD_LOG" 2>&1 && AD_OK=1
+    [ "$AD_OK" = 0 ] && { say "  ✗ 失敗，日誌最後幾行："; tail -5 "$AD_LOG" | sed 's/^/      /'; }
+    rm -f "$AD_LOG"
+  else say "  ✗ 你選的 AI 工具需要 Node.js 才能安裝 art-director。"; fi
+  if [ "$AD_OK" = 1 ] && installed_anywhere art-director; then
+    if [ -n "$KEEP" ]; then
+      for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do
+        [ -d "$d" ] && [ ! -L "$d" ] && cp "$KEEP" "$d/notebook.md"
+      done
+      rm -f "$KEEP"; say "  已更新，並保留你自己的 notebook.md"
+    else say "  已安裝"; fi
+  fi
 fi
 say
 
-say "=== 4. Python 套件（art-director 的後製工具需要）==="
-if [ -n "$PY" ]; then
-  if "$PY" -I -c "import PIL, numpy" >/dev/null 2>&1; then say "  Pillow、numpy 已有"; else
-    say "  缺少 Pillow／numpy"
-    if [ "$DRY" = 1 ]; then say "  [dry-run] $PY -m pip install --user pillow numpy"
-    elif ask "  現在用 pip 安裝 pillow numpy？"; then "$PY" -m pip install --user pillow numpy; else say "  略過，之後請自行安裝"; fi
-  fi
-  if "$PY" -I -c "import onnxruntime" >/dev/null 2>&1; then say "  onnxruntime 已有（去背用）"; else
-    say "  去背功能需要 onnxruntime（沒有也能用其他功能）"
-    if [ "$DRY" = 1 ]; then say "  [dry-run] $PY -m pip install --user onnxruntime"
-    elif ask "  現在用 pip 安裝 onnxruntime？"; then "$PY" -m pip install --user onnxruntime; else say "  略過"; fi
+# ---------- 7. Python 套件 ----------
+say "=== 7. Python 套件（art-director 的後製工具需要）==="
+pip_install() { # pip_install 套件…
+  if [ "$DRY" = 1 ]; then say "  [dry-run] $PY -m pip install --user $*"; return 0; fi
+  local out; out="$("$PY" -m pip install --user "$@" 2>&1)" && return 0
+  if printf '%s' "$out" | grep -q "externally-managed-environment"; then
+    say "  這個 Python 受系統管理，不允許直接裝套件。"
+    if ask "  要用 --break-system-packages 只裝到你的使用者目錄嗎？"; then
+      "$PY" -m pip install --user --break-system-packages "$@" && return 0
+    fi
+  else printf '%s\n' "$out" | tail -3 | sed 's/^/    /'; fi
+  return 1
+}
+if [ -n "$PY" ] && "$PY" -c "import PIL, numpy" >/dev/null 2>&1; then say "  Pillow、numpy 已有"; else
+  say "  缺少 Pillow／numpy"
+  if ask_yes "  現在用 pip 安裝 pillow numpy 嗎？"; then
+    pip_install pillow numpy && say "  安裝完成" || say "  ✗ 安裝失敗，請自行執行：$PY -m pip install --user pillow numpy"
+  else say "  略過。之後請自行執行：python3 -m pip install --user pillow numpy"; fi
+fi
+if [ "${IT_CHK[$RMBG_IDX]}" = 1 ]; then
+  if [ -n "$PY" ] && "$PY" -c "import onnxruntime" >/dev/null 2>&1; then say "  onnxruntime 已有（去背用）"; else
+    if ask_yes "  去背需要 onnxruntime，現在用 pip 安裝嗎？"; then pip_install onnxruntime && say "  安裝完成" || say "  ✗ 安裝失敗"; else say "  略過"; fi
   fi
 fi
 say
 
-if [ "$RMBG" = 1 ]; then
-  say "=== 5. 去背模型 ==="
+# ---------- 8. 去背模型與影片工具 ----------
+if [ "${IT_CHK[$RMBG_IDX]}" = 1 ]; then
+  say "=== 8. 去背模型 ==="
   say "  檔名：u2net.onnx　來源：$MODEL_URL　大小：約 168 MB（$MODEL_SIZE bytes）　授權：Apache-2.0"
   if [ -f "$MODEL_DIR/u2net.onnx" ]; then say "  已存在，略過"
   elif [ "$DRY" = 1 ]; then say "  [dry-run] 下載到 $MODEL_DIR/u2net.onnx 並驗證大小與 MD5"
   else
     mkdir -p "$MODEL_DIR"
-    if curl -fL -o "$MODEL_DIR/u2net.onnx.part" "$MODEL_URL"; then
+    if curl -fL --progress-bar -o "$MODEL_DIR/u2net.onnx.part" "$MODEL_URL"; then
       got="$(wc -c < "$MODEL_DIR/u2net.onnx.part" | tr -d ' ')"
       if command -v md5sum >/dev/null 2>&1; then sum="$(md5sum "$MODEL_DIR/u2net.onnx.part" | cut -d' ' -f1)"; else sum="$(md5 -q "$MODEL_DIR/u2net.onnx.part")"; fi
       if [ "$got" = "$MODEL_SIZE" ] && [ "$sum" = "$MODEL_MD5" ]; then mv "$MODEL_DIR/u2net.onnx.part" "$MODEL_DIR/u2net.onnx"; say "  下載完成，大小與 MD5 驗證通過"
@@ -162,16 +535,31 @@ if [ "$RMBG" = 1 ]; then
     else say "  ✗ 下載失敗"; fi
   fi
   say
-else
-  say "（去背模型沒有下載。需要去背時再執行：bash install.sh --with-rmbg）"; say
+fi
+for ((i=0;i<NSK;i++)); do
+  if [ "${IT_CHK[$i]}" = 1 ] && [ "${IT_GRP[$i]}" = video ] && ! command -v ffmpeg >/dev/null 2>&1; then
+    say "提醒：你選了影片相關的 skill，但電腦沒有 ffmpeg。"
+    case "$(uname -s)" in
+      Darwin) command -v brew >/dev/null 2>&1 && say "  macOS：brew install ffmpeg" || say "  macOS：先安裝 Homebrew（https://brew.sh）再 brew install ffmpeg，或到 https://evermeet.cx/ffmpeg/ 下載。";;
+      Linux) say "  Linux：sudo apt install ffmpeg";; *) say "  Windows：winget install ffmpeg";;
+    esac
+    say; break
+  fi
+done
+
+# ---------- 9. 安裝後自我檢查 ----------
+if [ "$DRY" = 0 ]; then
+  AD_DIR=""; for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do [ -f "$d/scripts/check.sh" ] && { AD_DIR="$d"; break; }; done
+  if [ -n "$AD_DIR" ]; then say "=== 9. 安裝後自我檢查 ==="; bash "$AD_DIR/scripts/check.sh" --quick; say; fi
 fi
 
-cat <<EOF
+cat <<'EOF'
 === 完成。接下來 ===
-  1. 重新開啟 Claude Code，新的 skill 才會載入。
-  2. 設定生圖憑證（免費 Cloudflare 帳號）：
-       bash ~/.claude/skills/art-director/scripts/setup-cloudflare.sh
-  3. 想讓 Claude 看到設計任務就自動用這些 skill：把 CLAUDE-snippet.md 的內容
-     貼進 ~/.claude/CLAUDE.md。
-  4. 其他說明（Canva 連接器、注意事項）見 README.md。
+  1. 重新開啟你的 AI 工具（Claude Code、Codex、Cursor…），新的 skill 才會載入。
+  2. 設定生圖憑證（免費 Cloudflare 帳號，約 5 分鐘）：
+       bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh
+     （只裝了 Claude Code 的話，路徑也可以是 ~/.claude/skills/art-director/scripts/setup-cloudflare.sh）
+  3. 想讓 AI 看到設計任務就自動用這些 skill：把 RULES-snippet.md 的內容貼進你的 AI 工具的全域指示檔。
+  4. 隨時可以檢查一切是否正常：bash install.sh --check（或加 --live 真的生一張小圖）。
+  5. 完整圖文步驟（開終端機、申請 Cloudflare、第一次使用、常見問題）見 TUTORIAL.md。
 EOF

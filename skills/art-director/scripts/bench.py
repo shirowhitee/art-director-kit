@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-run the art-director model benchmark and build labelled contact sheets.
 
-  python3 -I bench.py --models k9 phoenix --prompts flat --dir /tmp/bench
+  python3 bench.py --models k9 phoenix --prompts flat --dir /tmp/bench
 
 WARNING: every image spends the shared free daily budget (10,000 neurons). The full default
 (6 models x 3 prompts = 18 images) used most of a day's quota. Test only the new or changed
@@ -32,7 +32,7 @@ def main():
     for pk in a.prompts:
         for m in a.models:
             out = os.path.join(a.dir, f"{m}_{pk}.jpg")
-            cmd = [sys.executable, "-I", os.path.join(HERE, "gen.py"), PROMPTS[pk], "--model", m, "--out", out]
+            cmd = [sys.executable, os.path.join(HERE, "gen.py"), PROMPTS[pk], "--model", m, "--out", out]
             if m != "schnell":
                 cmd += ["--size", SIZE]
             t0 = time.time()
