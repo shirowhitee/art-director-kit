@@ -8,12 +8,12 @@
 
 | 階段 | 要做什麼 | 用什麼 | 狀態 |
 |---|---|---|---|
-| 1. 拆解參考 | 看懂參考動畫的時間結構：每個鏡頭多長、轉場在哪、動作順序 | `ffmpeg` 抽格加 `imgtool.py grid` 拼成對照表，再用場景偵測量出轉場時間（配方見下） | 已驗證 |
+| 1. 拆解參考 | 看懂參考動畫的時間結構：每個鏡頭多長、轉場在哪、動作順序 | `ffmpeg` 抽格加 `imgtool.py grid` 拼成對照表，再用 `scripts/scenes.py` 量出轉場時間與每個鏡頭多長（配方見下） | 已驗證 |
 | 2. 動態原則 | 決定時長、緩動曲線、進出場順序、多元素編排 | **motion-design skill**（已安裝時先載入；純文字，涵蓋時長表、緩動表、編排與品質檢查表） | 已安裝並讀過目錄，實際使用效果未驗證 |
 | 3. 風格 | 一支片所有畫面用同一段風格描述、同一模型 | art-director 的 prompting.md | 系列一致性未驗證 |
 | 4. 製作 | 靜態圖加鏡頭運動；需要文字與 UI 動畫用 Remotion | ffmpeg `zoompan`（已驗證）；Remotion（`remotion-*` skills，本流程未驗證）；`cinetic`（可選，見評估表） | 見各項 |
 | 5. 配樂與音效 | 找可用的音樂與音效並記錄授權 | `scripts/openverse.py`（Openverse API，免金鑰） | 已驗證搜尋與下載 |
-| 6. 字幕 | 時間軸對齊的字幕 | `remotion-captions`；或自己寫 SRT 再用 ffmpeg 燒進去 | 未驗證 |
+| 6. 字幕 | 時間軸對齊的字幕 | `remotion-captions`；或自己寫 SRT 再用 ffmpeg 燒進去（配方見下） | SRT 燒錄中文已驗證；remotion-captions 未驗證 |
 | 7. 匯出 | 合併畫面與音軌，輸出可上傳的 MP4 | ffmpeg（配方見下） | 已驗證 |
 
 ## 已驗證的配方
@@ -23,10 +23,10 @@
 ```bash
 mkdir frames && ffmpeg -i ref.mp4 -vf "fps=2,scale=480:-1" frames/%02d.png          # 每 0.5 秒一格
 python3 $A/imgtool.py grid contact.png $(ls frames/*.png | head -12) --cols 4 --cell 480x270 --gap 6   # 對照表
-ffmpeg -i ref.mp4 -vf "select='gt(scene,0.012)',showinfo" -an -f null - 2>&1 | grep -oE "pts_time:[0-9.]+"  # 轉場時間點
+python3 $A/scenes.py ref.mp4          # 列出每次轉場的起訖時間、硬切或漸變、每個鏡頭多長
 ```
 
-場景偵測的門檻 `0.012` 是用「淡入淡出」轉場實測的值（抓到 3.43 秒起、4.03 秒止，與設定的 3.4～4.0 秒吻合）；硬切的門檻要高很多，先用 `0.3` 試。看到轉場時間，再反推每個鏡頭多長。
+**不要用固定門檻找轉場**：ffmpeg 的場景分數看畫面內容而定，淡入淡出的尖峰很小（實測最大只有 0.004～0.011，背景平均 0.0001～0.0003），昨天用 `0.012` 在一組測試圖上會整個漏掉。`scenes.py` 改成找「比這支影片自己的中位數高 10 倍以上」的尖峰，並把相近的尖峰合併成一次轉場。實測三種情況都對：淡入淡出抓到 3.43–4.00 與 6.83–7.40 秒（設定為 3.4–4.0 與 6.8–7.4）、硬切抓到 4.00 與 8.00 秒（設定相同）、單一鏡頭回報沒有轉場。轉場很輕微時，加 `--min-ratio 5` 放寬。
 
 ### 兩個鏡頭加轉場、配樂、匯出
 
@@ -38,7 +38,24 @@ ffmpeg -i c1.mp4 -i c2.mp4 -filter_complex "[0:v][1:v]xfade=transition=fade:dura
 ffmpeg -i joined.mp4 -i music.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 160k -shortest -movflags +faststart final.mp4
 ```
 
-實測結果：7.4 秒、1920×1080、H.264 加 AAC、1.7 MB，轉場中間畫面確實是兩張圖在交疊。三段以上的串接，`offset` 要用累計時間扣掉每個轉場，**只驗證過兩段**，三段以上先小量試。
+實測結果：7.4 秒、1920×1080、H.264 加 AAC、1.7 MB，轉場中間畫面確實是兩張圖在交疊。多段串接的 `offset`：第 i 個轉場的 offset = 前 i 段長度合計 − i × 轉場長度。三段實測（4 秒鏡頭、0.6 秒轉場）offset 為 3.4、6.8，總長 10.8 秒，與預期一致；寫成 `[0:v][1:v]xfade=…:offset=3.4[a];[a][2:v]xfade=…:offset=6.8`，後面的轉場接前一段的輸出。
+
+### 直接串接（硬切，不重新壓縮）
+
+```bash
+printf "file 'c1.mp4'\nfile 'c2.mp4'\nfile 'c3.mp4'\n" > list.txt
+ffmpeg -f concat -safe 0 -i list.txt -c copy out.mp4
+```
+
+前提是每段的編碼、解析度、幀率都相同。實測三段 4 秒串成 12 秒，切點在 4.00 與 8.00 秒。
+
+### 字幕燒進影片（含中文）
+
+```bash
+ffmpeg -i in.mp4 -vf "subtitles=sub.srt:fontsdir=/System/Library/Fonts:force_style='FontName=STHeiti Medium,FontSize=34,PrimaryColour=&HFFFFFF&,OutlineColour=&H66000000&,BorderStyle=3,Outline=1,Shadow=0,MarginV=60'" -c:v libx264 -crf 22 -pix_fmt yuv420p out.mp4
+```
+
+在 macOS 實測中文字正確、底下有半透明深色底板。`fontsdir` 與 `FontName` 要換成你系統上有的中文字型（macOS 的 `STHeiti Medium` 在 `/System/Library/Fonts`；Windows、Linux 的字型位置不同，未驗證）。這個 ffmpeg 有 `subtitles`、`ass`、`drawtext` 三個濾鏡；沒有的話要換有 libass 的版本。
 
 ### 找音樂與音效，並留下授權紀錄
 

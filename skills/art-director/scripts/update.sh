@@ -142,6 +142,9 @@ else
           changed=1
           if [ "$RUNMODE" = notify ]; then AVAIL="$AVAIL art-director"; break; fi
           keep=""; [ -f "$d/notebook.md" ] && { keep="$TMP/notebook.keep"; cp "$d/notebook.md" "$keep"; }
+          # 取代前先備份舊版（保留最近 3 份），萬一有人把自己的檔案放進 skill 資料夾還找得回來
+          mkdir -p "$CACHE/backup"; cp -R "$d" "$CACHE/backup/art-director-$(date +%Y%m%d-%H%M%S)-$RANDOM" 2>/dev/null
+          ls -1dt "$CACHE"/backup/art-director-* 2>/dev/null | tail -n +4 | while IFS= read -r old; do rm -rf "$old"; done
           replace_dir "$src" "$d" && { [ -n "$keep" ] && cp "$keep" "$d/notebook.md"; }
         fi
       done

@@ -90,6 +90,15 @@ if [ -f "$CF/account-id" ] && [ -f "$CF/api-token" ]; then
   fi
 else warn "還沒設定 Cloudflare 憑證（要用生圖才需要）→ bash $HERE/setup-cloudflare.sh"; fi
 
+echo; echo "=== 美術分工與成長區 ==="
+PD="${ART_KIT_PROFILE_DIR:-$HOME/.config/art-kit/profile}"
+if [ -f "$PD/machine.json" ]; then ok "已做過資源自檢（$(sed -n 's/.*"scanned_at": "\([^"]*\)".*/\1/p' "$PD/machine.json" | head -1)）"
+else warn "還沒做資源自檢 → ${PY:-python3} ${AD:-$HERE/..}/scripts/profile.py scan（第一次使用時 AI 也會替你做）"; fi
+if [ -f "$PD/agent.json" ]; then ok "宿主 AI 已回報過自己的能力：$(grep -o '^ "[a-z-]*"' "$PD/agent.json" | tr -d ' "' | tr '\n' ' ')"
+else warn "宿主 AI 還沒回報過內建能力（腳本看不到，要由 AI 自己回報）"; fi
+if [ -f "$PD/matching.json" ]; then ok "已有美術分工媒合紀錄；成長紀錄 $(grep -c '^- \[' "$PD/growth.md" 2>/dev/null || echo 0) 筆（在 skill 資料夾之外，自動更新不會覆蓋）"
+else warn "還沒有媒合紀錄（AI 規劃階段執行 profile.py plan 後會產生）"; fi
+
 echo; echo "=== 自動更新 ==="
 UCFG="$HOME/.config/art-kit/config"; UM="$(sed -n 's/^AUTO=//p' "$UCFG" 2>/dev/null | head -1)"
 if [ -f "$HERE/update.sh" ]; then
