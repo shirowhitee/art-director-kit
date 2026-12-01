@@ -58,6 +58,33 @@ def is_tty() -> bool:
     return os.environ.get("ART_KIT_INTERACTIVE") == "1" or sys.stdin.isatty()
 
 
+def relaunch_in_terminal(argv: list) -> bool:
+    """沒有鍵盤輸入時，另開一個終端機視窗重跑自己（與 setup-cloudflare.sh 同一套作法）。失敗回傳 False。"""
+    import shlex, subprocess
+    cmd = "ART_KIT_RELAUNCHED=1 " + " ".join(shlex.quote(a) for a in argv)
+    if os.environ.get("ART_KIT_NO_RELAUNCH") == "1":      # 測試或不想彈窗時用
+        return False
+    if os.environ.get("ART_KIT_RELAUNCH_DRY") == "1":     # 只印出會執行的指令，不開窗
+        print("[dry] " + cmd)
+        return True
+    try:
+        if sys.platform == "darwin":
+            esc = cmd.replace("\\", "\\\\").replace('"', '\\"')
+            r = subprocess.run(["/usr/bin/osascript", "-e", 'tell application "Terminal" to activate',
+                                "-e", f'tell application "Terminal" to do script "{esc}"'],
+                               capture_output=True, timeout=30)
+            return r.returncode == 0
+        if sys.platform.startswith("linux"):
+            for t in ("x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "xterm"):
+                if shutil.which(t):
+                    flag = "--" if t in ("gnome-terminal", "xfce4-terminal") else "-e"
+                    subprocess.Popen([t, flag, "bash", "-c", cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    return True
+    except Exception:
+        return False
+    return False
+
+
 def ask(prompt: str, default: str = "") -> str:
     try:
         return input(prompt).strip()
@@ -684,11 +711,23 @@ def main() -> int:
         return 0
 
     if not is_tty():
-        print("目前這裡沒有鍵盤輸入（例如聊天視窗的 ! 模式）。")
-        print(f"請自己開一個終端機，執行：{SETUP_HINT}")
+        print("目前這裡沒有鍵盤輸入（例如 AI 的指令環境或聊天視窗的 ! 模式），我幫你開一個新的終端機視窗…")
+        if os.environ.get("ART_KIT_RELAUNCHED") != "1" and relaunch_in_terminal([sys.executable, os.path.abspath(__file__)]):
+            print("已開啟新的終端機視窗，請到那個視窗繼續（金鑰只在那個視窗輸入，不要貼進對話）。")
+            return 0
+        print("無法自動開啟終端機。請自己開一個終端機，執行：")
+        print(f"  {SETUP_HINT}")
         print("（AI 可以用 `--check --json` 讀取清單、`--decide`、`--install ids --yes` 協助，但密碼類的輸入一定要在真正的終端機做。）")
         return 1
-    return wizard()
+    try:
+        return wizard()
+    finally:
+        if os.environ.get("ART_KIT_RELAUNCHED") == "1":
+            try:
+                os.system("stty echo 2>/dev/null")
+                input("\n按 Enter 關閉這個視窗")
+            except (EOFError, KeyboardInterrupt):
+                pass
 
 
 if __name__ == "__main__":

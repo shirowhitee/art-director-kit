@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.0.0。** 已知限制見下方「已實測與未實測」：Windows、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.0.1。** 已知限制見下方「已實測與未實測」：Windows、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -16,7 +16,39 @@
 
 第三方 skill 都是從各作者的 GitHub 倉庫安裝，本包不轉載它們的內容。
 
-## 快速開始
+## 最簡單的裝法：把這個網址貼給你的 AI
+
+打開你的 AI 程式助理（Claude Code、Codex、Cursor 等能執行指令的版本），貼上這一行就好：
+
+```
+請幫我安裝這個 skill 包：https://github.com/shirowhitee/art-director-kit
+```
+
+AI 會讀這份說明，問你幾個問題（要裝哪些延伸、要不要自動更新），再替你安裝。**金鑰（API key）不用也不要貼給 AI**，需要輸入時會自動彈出一個終端機視窗讓你自己輸入。
+
+<details>
+<summary><b>給 AI 助理的安裝指示</b>（使用者只貼了這個網址時，照這段做；使用者自己不用讀）</summary>
+
+使用者要你安裝這個 skill 包。請依序做，每一步動手前用一句話告訴使用者你要做什麼：
+
+1. **下載**：`git clone https://github.com/shirowhitee/art-director-kit.git`，進入資料夾。先讀 `install.sh` 檔頭的說明，沒讀過的腳本不要執行。
+2. **先問使用者三件事，等回答再繼續**：
+   - 要裝哪些延伸？執行 `bash install.sh --list` 列出組別（art 預設已含；ppt 簡報、web 網站設計、motion 動態設計、video 影片、diagrams 圖表、game 遊戲、misc 其他），用白話請使用者選。
+   - 自動更新要哪一種：`all`＝本包與第三方 skill 都自動更新（等於信任第三方作者的每次更新）、`kit`＝只更新本包、`notify`＝只提醒、`off`＝關閉。
+   - 要裝進哪些 AI 工具？預設只裝你自己這一個（`--agents` 填你自己的名稱，例如 `claude-code`、`codex`、`cursor`；輕量安裝只支援這三種，其他工具會需要 Node.js，先告知使用者並取得同意）。
+3. **用不互動方式安裝**（不要開互動選單）：
+   `bash install.sh --yes --with <選的組，逗號分隔> --agents <你的工具> --auto-update <選的>`
+   沒選延伸就用 `--core`。Windows 改用 PowerShell 執行 `.\install.ps1`（同樣的參數；未實測）。
+4. **檢查**：`bash install.sh --check --quick`，用白話告訴使用者結果。
+5. **金鑰與整合設定**：不要處理、也不要請使用者貼進對話。要設定 Cloudflare 生圖，執行
+   `bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh`；要設定其他項目（OpenAI、Gemini、Antigravity、去背模型、素材資料夾）執行
+   `bash ~/.config/art-kit/setup`。這兩支在沒有鍵盤輸入的環境會自動開一個新的終端機視窗，請使用者到那個視窗輸入；輸入錯了可以在視窗裡重來。申請 Cloudflare 的步驟見 `TUTORIAL.md` 第 4 節，可以帶使用者一步步做。
+6. **遇到錯誤**：把完整錯誤訊息給使用者看並說明原因；不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。macOS 第一次用 git 若跳出「安裝命令列開發人員工具」視窗，請使用者自己按安裝。
+7. **做完**：告訴使用者之後可以隨時執行 `bash ~/.config/art-kit/setup` 重新開啟設定精靈，並且在要做網站、簡報、影片需要圖時，直接叫 AI 就會自動用 `art-director`。
+
+</details>
+
+## 自己動手：快速開始
 
 ```bash
 git clone https://github.com/shirowhitee/art-director-kit.git
