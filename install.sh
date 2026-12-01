@@ -68,7 +68,7 @@ label() {
 rows() { grep -v '^#' "$MANIFEST" | grep -v '^[[:space:]]*$'; }
 GROUP_ORDER="art ppt web motion video diagrams game misc"
 
-say "美術 Skill 共享包 $VERSION（開發中，尚未是最終版）｜作者 Benny Lin｜僅限個人使用，不得複製或轉散布"
+say "美術 Skill 共享包 $VERSION｜作者 Benny Lin｜僅限個人使用，不得複製或轉散布"
 say "遇到問題請聯絡 benny940718@gmail.com"
 say
 

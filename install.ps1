@@ -9,7 +9,7 @@
 
 param([Parameter(ValueFromRemainingArguments = $true)] $Rest)
 
-Write-Host "美術 Skill 共享包（Windows 啟動器；開發中、尚未實測）"
+Write-Host "美術 Skill 共享包（Windows 啟動器；尚未實測）"
 Write-Host "作者 Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布"
 Write-Host ""
 

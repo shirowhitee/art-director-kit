@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **開發中（0.6.0-dev），尚未是最終版。** 內容與介面可能隨時變動，請不要當成定稿。
+> **版本 1.0.0。** 已知限制見下方「已實測與未實測」：Windows、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -160,7 +160,7 @@ bash install.sh          # Windows 請用 PowerShell 執行 .\install.ps1（未�
 ## 更新與移除
 
 ```bash
-git pull                                 # 取得本包的新版（開發中，會持續更新）
+git pull                                 # 取得本包的新版（會持續更新）
 bash install.sh --core                   # 更新 art-director（會保留你自己的 notebook.md）
 bash ~/.agents/skills/art-director/scripts/update.sh   # 手動更新本包與第三方 skill（已開自動更新就不用做）
 npx skills remove <skill 名稱> -g        # 移除某個第三方 skill

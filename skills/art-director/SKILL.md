@@ -4,8 +4,8 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "0.6.0-dev"
-  status: 開發中，尚未是最終版
+  version: "1.0.0"
+  status: 1.0 版（已知限制見 README）
   contact: benny940718@gmail.com
 ---
 
@@ -120,5 +120,5 @@ python3 $A/openverse.py search --type audio --q "ambient"                 # 找�
 
 ## 作者與授權
 
-作者：Benny Lin。目前為開發中版本（0.6.0-dev），尚未是最終版，內容可能變動。
+作者：Benny Lin。目前為 1.0.0 版。
 授權：僅限個人使用，不得複製或轉散布。遇到問題請聯絡 benny940718@gmail.com。
