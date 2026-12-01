@@ -34,12 +34,12 @@
 | lucid | JSON：`prompt`、`width`、`height`（至 2500）、`steps`／`num_steps`(1–40)、`guidance`(0–10)、`seed` | JSON `result.image`（base64） |
 | schnell | JSON：`prompt`（至 2048 字元）、`steps`（至 8） | JSON `result.image`（base64） |
 
-flux-2 的 multipart 欄位文件沒寫，是用試的找出來的：`prompt`、`width`、`height` 已確認有效；`steps`、`guidance`、`seed`、參考圖張數上限尚未確認（見 notebook 待驗證）。
+flux-2 的 multipart 欄位文件沒寫，是用試的找出來的：`prompt`、`width`、`height`、`input_image_0` 已確認有效；`steps`、`guidance` 被接受（效果未比較）；**`seed` 在 k9 沒有被遵守**（同 seed 兩次結果不同），phoenix 與 lucid 則可重現；參考圖張數上限尚未確認。
 
 ## 額度
 
 - 免費方案每天 10,000 neurons，所有模型共用。實測：約 26 張（混合模型，含 3 張 flux-2-dev 1536×864）後用光，API 回「you have used up your daily free allocation of 10,000 neurons」。
-- 各模型每張耗多少 neurons 還沒量；dev 最慢，推測最貴。重置時間未確認。
+- 各模型每張耗多少 neurons 還沒量；dev 最慢，推測最貴。重置約為滾動 24 小時（2026-11-30 約 14:20 用光、12-01 14:35 才恢復），不是固定的 UTC 00:00。
 - 規劃：一個任務的探索階段用便宜模型；定稿的貴模型張數先算好。
 
 ## 其他模型（帳號內可用，尚未測）
