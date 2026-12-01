@@ -204,8 +204,16 @@ fi
 echo "$now" > "$LAST" 2>/dev/null
 
 # ---- 結果 ----
+PN=""
+if [ "$KIT_NEW" = 1 ]; then   # 本包有更新：看看新版有沒有新的整合項目要問使用者
+  PYC="$(command -v python3 || command -v python)"
+  for d in "$SKILLS/art-director" "$HOME/.claude/skills/art-director"; do
+    if [ -n "$PYC" ] && [ -f "$d/scripts/setup.py" ]; then PN="$("$PYC" "$d/scripts/setup.py" --pending --brief 2>/dev/null)"; "$PYC" "$d/scripts/setup.py" --write-launcher >/dev/null 2>&1; break; fi
+  done
+fi
 if [ "$AUTO" = 1 ]; then
   [ -n "$UPDATED" ] && echo "【自動更新】已更新：$(printf '%s' "$UPDATED" | sed 's/^ //;s/ /、/g')。請重新開啟 AI 工具後生效。"
+  [ -n "$PN" ] && [ -n "$UPDATED" ] && echo "【等你決定】$PN"
   [ -n "$AVAIL" ] && echo "【更新提醒】有新版可更新：$(printf '%s' "$AVAIL" | sed 's/^ //;s/ /、/g')。要更新請執行：bash $ART_UPDATE_SELF"
   exit 0
 fi
@@ -213,5 +221,6 @@ say
 if [ -n "$UPDATED" ]; then say "已更新：$(printf '%s' "$UPDATED" | sed 's/^ //;s/ /、/g')。請重新開啟 AI 工具後生效。"
 elif [ -n "$AVAIL" ]; then say "有新版可更新：$(printf '%s' "$AVAIL" | sed 's/^ //;s/ /、/g')。執行 bash $ART_UPDATE_SELF 即可更新。"
 else say "沒有需要更新的項目。"; fi
+[ -n "$PN" ] && say "$PN"
 [ -n "$ERRORS" ] && say "（過程中有問題：$ERRORS）"
 exit 0

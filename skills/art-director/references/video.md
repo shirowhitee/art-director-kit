@@ -4,7 +4,7 @@
 
 ## 工具
 
-- ffmpeg：需自行安裝（macOS 用 `brew install ffmpeg`，Windows 用 `winget install ffmpeg`），確認 `ffmpeg -version` 能執行；在沙盒 shell 找不到時，把安裝位置補進 PATH。H.264 輸出已在作者環境驗證。
+- ffmpeg：需自行安裝（macOS 用 `brew install ffmpeg`，Windows 用 `winget install ffmpeg`），確認 `ffmpeg -version` 能執行；若裝在 `~/.local/bin` 之類不在預設 PATH 的位置，沙盒 shell 要先補 PATH。H.264 輸出已在作者環境驗證。
 - 帳號內沒有圖生影片模型。Google 的影片服務是付費的，未測。所以影片素材走「靜態圖加鏡頭運動」或「真實錄影」。
 
 ## 靜態圖變鏡頭（已驗證）

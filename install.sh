@@ -594,6 +594,9 @@ fi
 say
 
 # ---------- 10. 安裝後自我檢查 ----------
+for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do
+  if [ "$DRY" = 0 ] && [ -n "$PY" ] && [ -f "$d/scripts/setup.py" ]; then "$PY" "$d/scripts/setup.py" --write-launcher >/dev/null 2>&1; break; fi
+done
 if [ "$DRY" = 0 ]; then
   AD_DIR=""; for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do [ -f "$d/scripts/check.sh" ] && { AD_DIR="$d"; break; }; done
   if [ -n "$AD_DIR" ]; then say "=== 10. 安裝後自我檢查 ==="; bash "$AD_DIR/scripts/check.sh" --quick; say; fi
@@ -603,8 +606,8 @@ cat <<'EOF'
 === 完成。接下來 ===
   1. 重新開啟你的 AI 工具（Claude Code、Codex、Cursor…），新的 skill 才會載入。
   2. 設定生圖憑證（免費 Cloudflare 帳號，約 5 分鐘）：
-       bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh
-     （只裝了 Claude Code 的話，路徑也可以是 ~/.claude/skills/art-director/scripts/setup-cloudflare.sh）
+       bash ~/.config/art-kit/setup
+     （這是設定精靈：掃描你的電腦、讓你決定要納入哪些項目；輸入錯了可以重來，之後隨時可以再開）
   3. 想讓 AI 看到設計任務就自動用這些 skill：把 RULES-snippet.md 的內容貼進你的 AI 工具的全域指示檔。
   4. 隨時可以檢查一切是否正常：bash install.sh --check（或加 --live 真的生一張小圖）。
   5. 更新：已設定自動更新的話不用做任何事；手動更新：bash ~/.agents/skills/art-director/scripts/update.sh

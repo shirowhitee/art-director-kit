@@ -168,15 +168,79 @@ def make_ctx(host):
 
 
 # ---------------- 指令 ----------------
+ASSET_README_TEMPLATE = """# 通用素材庫
+
+做網站、簡報、影片、提案時共用的視覺與影音素材。可由人工與 AI 共同維護與寫入。
+
+## 分類建議（依情境創立子資料夾）
+
+第一層依情境、主題或類型建立子資料夾，不要把大量檔案直接散放在根目錄，例如：
+
+- `公司/`：公司品牌 LOGO、標準字、色票、識別元素
+- `LOGO類型/`：各產品或合作夥伴標誌（向量 `.svg` 或透明底 `.png` 優先）
+- `網頁/`：網站常用背景、Hero 情境圖、元件截圖
+- `簡報/`：簡報封面、章節底圖、通用圖示
+- `背景圖/`：可跨專案重用的純淨背景、材質、紋理
+
+## 使用與維護原則
+
+1. **生成／設計前先來這裡找**：先看對應情境子資料夾有沒有現成素材或風格參考，有的話複製進當前專案使用，不重複生圖。
+2. **正式品牌 LOGO 不重畫**：庫裡已有公司或產品 LOGO 時，一律直接取用原檔，不讓生圖模型重繪。
+3. **設計完成後沉澱共用素材**：AI 在專案中產出可跨情境重用的通用素材（如去背主體、通用背景、圖示）時，依情境放進對應子資料夾。
+4. **去識別化與來源紀錄**：放入庫內的檔案需去除客戶機敏資料；生成或第三方素材建議在該子資料夾附上 `來源.md`（工具、日期、提示詞或授權）；舊版移進 `_舊版/`，不直接覆蓋。
+"""
+
+
+def get_assets_status():
+    cfg = load("assets.json", None)
+    if not isinstance(cfg, dict):
+        return {"configured": False, "enabled": False, "path": None, "exists": False, "categories": []}
+    enabled = bool(cfg.get("enabled"))
+    raw_path = cfg.get("path")
+    if not enabled or not raw_path:
+        return {"configured": True, "enabled": False, "path": None, "exists": False, "categories": []}
+    p = os.path.expanduser(raw_path)
+    exists = os.path.isdir(p)
+    cats = []
+    if exists:
+        cats = sorted(
+            d for d in os.listdir(p)
+            if not d.startswith(".") and not d.startswith("_") and os.path.isdir(os.path.join(p, d))
+        )
+    return {"configured": True, "enabled": True, "path": p, "exists": exists, "categories": cats}
+
+
+def detect_ai_software():
+    checks = [
+        ("Antigravity.app", "app:Antigravity"),
+        ("agy CLI", "cmd:agy"),
+        ("Claude.app", "app:Claude"),
+        ("claude CLI", "cmd:claude"),
+        ("ChatGPT.app", "app:ChatGPT"),
+        ("codex CLI", "cmd:codex"),
+        ("gemini CLI", "cmd:gemini"),
+        ("gemini-api CLI", "cmd:gemini-api"),
+        ("Draw Things.app", "app:Draw Things"),
+    ]
+    found = [label for label, tok in checks if check_token(tok, {"skills": set(), "agent": {}})]
+    if os.path.isdir(os.path.expanduser("~/ComfyUI")) or check_token("cmd:comfy", {}):
+        found.append("ComfyUI")
+    return found
+
+
 def cmd_scan(a):
     R = rules()
     creds = {}
     for rid, r in R["resources"].items():
         if r.get("kind") == "api":
             creds[rid] = available(r["detect"], {"skills": set(), "agent": {}}) if r["detect"] != "always" else True
+    software = detect_ai_software()
+    assets = get_assets_status()
     machine = {
         "scanned_at": time.strftime("%Y-%m-%d %H:%M"), "os": f"{platform.system()} {platform.release()}", "arch": platform.machine(),
         "python": platform.python_version(), "gpu": gpu_info(), "skills": installed_skills(), "mcp": mcp_names(),
+        "software": software,
+        "assets_library": assets,
         "tools": {t: bool(shutil.which(t) or os.path.exists(os.path.expanduser("~/.local/bin/" + t))) for t in ("ffmpeg", "node", "git", "blender", "bun")},
         "chrome": any(check_token(t, {}) for t in ("app:Google Chrome", "cmd:google-chrome", "cmd:chrome")),
         "pillow_numpy": all(check_token(f"pyimport:{m}", {}) for m in ("PIL", "numpy")),
@@ -186,6 +250,16 @@ def cmd_scan(a):
     ctx = {"skills": set(machine["skills"]), "agent": {}}
     print(f"=== 這台電腦的資源（{machine['scanned_at']}）===")
     print(f"系統：{machine['os']} {machine['arch']}　Python {machine['python']}　顯卡：{', '.join(g for g in machine['gpu'] if g) or '未偵測到'}")
+    print(f"偵測到的 AI 軟體／CLI：{'、'.join(software) if software else '無'}")
+    if not assets["configured"]:
+        print("通用素材資料夾：尚未設定（可執行 setup.py 或 profile.py assets 設定）")
+    elif not assets["enabled"]:
+        print("通用素材資料夾：未啟用（不納入 pipeline）")
+    elif assets["exists"]:
+        cats = "、".join(assets["categories"]) if assets["categories"] else "尚無子資料夾"
+        print(f"通用素材資料夾：{assets['path']}（分類：{cats}）")
+    else:
+        print(f"通用素材資料夾：{assets['path']}（⚠ 資料夾尚不存在）")
     print("\n不需要宿主 AI 回報就能偵測的資源：")
     for rid, r in R["resources"].items():
         if r["kind"] == "agent" or r["kind"] == "connector":
@@ -195,8 +269,14 @@ def cmd_scan(a):
     print(f"\n已安裝的 skill：{len(machine['skills'])} 個");
     print(f"設定過的 MCP／連接器名稱（僅名稱）：{', '.join(machine['mcp']) or '無'}")
     print("\n金鑰：只記錄「有沒有」，不會讀取或儲存內容。")
+    print("分功能勾選下載／整合：python3 scripts/setup.py --check（或直接執行 python3 scripts/setup.py）")
+    _sp = os.path.join(HERE, "setup.py")
+    if os.path.exists(_sp):
+        _r = subprocess.run([sys.executable, _sp, "--pending", "--brief"], capture_output=True, text=True)
+        if _r.stdout.strip():
+            print("\n★ " + _r.stdout.strip())
     print("\n下一步：宿主 AI 請如實回報自己內建的能力（腳本看不到）：")
-    print("  python3 profile.py agent set --host <claude-code|codex|gemini-cli|cursor|other> image_generation=yes|no|unknown vision=yes|no video_generation=yes|no canva_connector=yes|no")
+    print("  python3 profile.py agent set --host <antigravity|claude-code|codex|gemini-cli|cursor|other> image_generation=yes|no|unknown vision=yes|no video_generation=yes|no canva_connector=yes|no")
 
 
 def cmd_agent(a):
@@ -221,9 +301,11 @@ def cmd_agent(a):
     print("提醒：不確定的請標 unknown，經使用者同意後用一次小呼叫實測，再把結果更新上來。")
 
 
-def pick(stage, ctx, R):
+def pick(stage, ctx, R, host=None):
     cands = []
     for rid, r in R["resources"].items():
+        if host == "antigravity" and rid == "antigravity-image":
+            continue
         s = r.get("serves", {}).get(stage)
         if not s or not available(r["detect"], ctx):
             continue
@@ -257,7 +339,7 @@ def cmd_plan(a):
     nongen_fallback = {}
     gen_family = None
     for st in stages:
-        cands = pick(st, ctx, R)
+        cands = pick(st, ctx, R, a.host)
         if st in ("raster", "edit", "videogen") and not any(c[3].get("generative", True) for c in cands):
             nongen = [R["resources"][c[1]]["name"] for c in cands]
             gaps.append(st); plan[st] = None; nongen_fallback[st] = nongen; continue
@@ -298,6 +380,38 @@ def cmd_plan(a):
             line += "\n    ⚠ 本包沒有這個服務的轉接器，需要自行呼叫它的 API"
         print(line)
     rs = plan.get("review"); rg = plan.get("raster")
+    assets = get_assets_status()
+    if rg or assets["enabled"]:
+        print("\n=== 多資源整合 Pipeline 分工（不單押單一模型）===")
+        step_no = 1
+        if assets["enabled"]:
+            if assets["exists"]:
+                cats = "、".join(assets["categories"]) if assets["categories"] else "依情境自建子資料夾"
+                print(f"  0. 通用素材庫參考與沉澱：{assets['path']}（現有分類：{cats}）— 先查庫裡有無可複用素材，完成後把通用新品存回對應子資料夾")
+            else:
+                print(f"  0. 通用素材庫（尚未建立資料夾）：{assets['path']} — 可執行 `profile.py assets set --path \"{assets['path']}\" --create` 建立")
+        if rg:
+            gen_chain = [rg["primary"]]
+            if rg["draft"]:
+                gen_chain.append(rg["draft"])
+            for x in rg["rest"]:
+                if R["resources"][x].get("serves", {}).get("raster", {}).get("generative", True):
+                    gen_chain.append(x)
+            if rg["draft"]:
+                print(f"  {step_no}. 構圖探索／批次草稿：{R['resources'][rg['draft']]['name']}（{R['resources'][rg['draft']]['adapter']}）"); step_no += 1
+                print(f"  {step_no}. 主視覺定稿：{R['resources'][rg['primary']]['name']}（{R['resources'][rg['primary']]['adapter']}）"); step_no += 1
+            else:
+                print(f"  {step_no}. 構圖與定稿：{R['resources'][rg['primary']]['name']}（{R['resources'][rg['primary']]['adapter']}）"); step_no += 1
+            fb = [R["resources"][x]["name"] for x in gen_chain if x not in (rg["primary"], rg["draft"])]
+            if fb:
+                print(f"  {step_no}. 畫風互補／額度備援：{' → '.join(fb)}"); step_no += 1
+            if plan.get("edit"):
+                ed = plan["edit"]
+                print(f"  {step_no}. 局部改圖（--ref）：{R['resources'][ed['primary']]['name']}"); step_no += 1
+            if rs:
+                print(f"  {step_no}. 看圖審稿：{R['resources'][rs['primary']]['name']}")
+    if not assets["configured"]:
+        print("\nℹ 尚未設定是否有「通用素材資料夾」：可執行 `python3 scripts/setup.py` 或 `profile.py assets` 設定（若不用可設為 disable）。")
     if rs and rg:
         if rs["primary_family"] == rg["primary_family"] and rs["primary_family"] not in ("local", "unknown"):
             print("\n⚠ 生圖與審稿都來自同一家（" + str(rs["primary_family"]) + "），容易有同樣的盲點：審稿要逐項對照清單，不要只說「看起來不錯」。")
@@ -315,6 +429,7 @@ def cmd_plan(a):
     if also: print(("也可搭配的 skill：" if used else "\n可搭配的 skill：") + "、".join(also))
     if gaps:
         print("\n缺口：" + "、".join(R["stages"][g].split("（")[0] for g in gaps) + "。上面每一項都附了怎麼補，或可以走非生成路線。")
+    print("\n若要新增或勾選整合其他 AI 生圖／去背模型／ffmpeg，執行：python3 scripts/setup.py --check")
     # 媒合結果存進成長區；有變動才記一筆
     sig = {st: [p["primary"], p["draft"]] if p else None for st, p in plan.items()}
     match = load("matching.json", {})
@@ -344,10 +459,55 @@ def cmd_log(a):
     print("已記錄到 " + pfile("growth.md"))
 
 
+def cmd_assets(a):
+    if a.sub == "show":
+        st = get_assets_status()
+        if not st["configured"]:
+            print("通用素材資料夾：尚未設定（執行 setup.py 或 profile.py assets set --path <路徑> / assets disable）")
+            return
+        if not st["enabled"]:
+            print("通用素材資料夾：已停用（不納入 pipeline）")
+            return
+        print(f"通用素材資料夾：已啟用 → {st['path']}")
+        print(f"資料夾存在：{'是' if st['exists'] else '否'}")
+        if st["exists"]:
+            print("現有情境分類子資料夾：" + ("、".join(st["categories"]) if st["categories"] else "尚無"))
+        return
+    if a.sub == "disable":
+        save("assets.json", {"enabled": False, "path": None, "updated_at": time.strftime("%Y-%m-%d %H:%M")})
+        append_growth("[setup] 停用通用素材資料夾（不納入 pipeline）")
+        print("已設為停用通用素材資料夾（不納入 pipeline）。")
+        return
+    if a.sub == "set":
+        p = os.path.abspath(os.path.expanduser(a.path))
+        created = False
+        if not os.path.isdir(p):
+            if a.create:
+                os.makedirs(p, exist_ok=True)
+                readme = os.path.join(p, "README.md")
+                if not os.path.exists(readme):
+                    with open(readme, "w", encoding="utf8") as f:
+                        f.write(ASSET_README_TEMPLATE)
+                created = True
+            else:
+                print(f"⚠ 路徑尚不存在：{p}（若確定要建立資料夾與初始 README.md，請加 --create）")
+        save("assets.json", {"enabled": True, "path": p, "updated_at": time.strftime("%Y-%m-%d %H:%M")})
+        append_growth(f"[setup] 設定通用素材資料夾：{p}" + ("（新建）" if created else ""))
+        print(f"已設定通用素材資料夾：{p}" + ("（已建立資料夾與初始 README.md）" if created else ""))
+
+
 def cmd_show(a):
     print(f"成長區位置：{PDIR}")
     m = load("machine.json", {})
     print(f"最近掃描：{m.get('scanned_at', '從未')}　已安裝 skill {len(m.get('skills', []))} 個")
+    st = get_assets_status()
+    if not st["configured"]:
+        print("通用素材資料夾：尚未設定")
+    elif not st["enabled"]:
+        print("通用素材資料夾：未啟用（不納入 pipeline）")
+    else:
+        cats = "、".join(st["categories"]) if st["categories"] else "尚無子資料夾"
+        print(f"通用素材資料夾：{st['path']}（{'存在：' + cats if st['exists'] else '⚠ 尚不存在'}）")
     for h, v in load("agent.json", {}).items():
         print(f"宿主 {h}：" + "　".join(f"{k}={x}" for k, x in v.items() if k != "reported_at") + f"（{v.get('reported_at')}）")
     for h, d in load("matching.json", {}).items():
@@ -367,6 +527,9 @@ def main():
     g = sp.add_parser("agent"); gs = g.add_subparsers(dest="sub", required=True)
     g1 = gs.add_parser("set"); g1.add_argument("--host", default="other"); g1.add_argument("pairs", nargs="*")
     gs.add_parser("show"); g.set_defaults(fn=cmd_agent)
+    ax = sp.add_parser("assets"); axs = ax.add_subparsers(dest="sub", required=True)
+    ax1 = axs.add_parser("set"); ax1.add_argument("--path", required=True); ax1.add_argument("--create", action="store_true")
+    axs.add_parser("disable"); axs.add_parser("show"); ax.set_defaults(fn=cmd_assets)
     p = sp.add_parser("plan"); p.add_argument("--type", default="generic", choices=list(rules()["project_types"]))
     p.add_argument("--host", default="other"); p.add_argument("--no-save", dest="save", action="store_false"); p.set_defaults(fn=cmd_plan)
     l = sp.add_parser("log"); l.add_argument("text"); l.add_argument("--kind", choices=["match", "lesson", "setup"]); l.set_defaults(fn=cmd_log)

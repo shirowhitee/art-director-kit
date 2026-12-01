@@ -1,6 +1,6 @@
 # 新手教學：從下載到第一次生圖
 
-> **開發中（0.5.0-dev），尚未是最終版。** 步驟可能微調。作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+> **開發中（0.6.0-dev），尚未是最終版。** 步驟可能微調。作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
 
 整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
 
@@ -176,22 +176,48 @@ bash install.sh --with ppt,web --agents claude-code,codex --yes
 
 ---
 
-## 5. 把兩串密碼存進電腦
+## 5. 設定精靈：決定要納入哪些項目、輸入金鑰
 
-在**真正的終端機**執行（macOS、Linux、Git Bash 都一樣）：
+在**真正的終端機**執行（macOS、Linux、Git Bash 都一樣）。這個指令很短、位置固定，**之後任何時候想重來或再改，都用它，不用問 AI**：
 
 ```bash
-bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh
+bash ~/.config/art-kit/setup
 ```
 
-如果你只安裝了 Claude Code，路徑也可以是 `~/.claude/skills/art-director/scripts/setup-cloudflare.sh`。
+精靈會掃描你的電腦，列出可以納入的項目（Antigravity 生圖、Gemini、OpenAI、Cloudflare、素材資料夾、去背模型、ffmpeg…），每項都寫了**用途、成本、要不要下載**。**由你決定**要不要納入：
 
-腳本會：
+- 輸入**編號**（例如 `5`）：下載或整合那一項。
+- 輸入 `skip 3`：這項先略過。
+- 輸入 `later`：14 天後再問。
+- 輸入 `?`：看說明。直接按 **Enter**：離開。
+
+### 精靈會記住你的決定，只在需要時再問
+
+它不會一直煩你。只有這幾種情況才會再問一次，並且把原因寫給你看：
+
+| 情況 | 精靈顯示的理由 |
+|---|---|
+| 你選了「略過」，但後來電腦上新出現了相關的軟體（例如之後才裝了 Antigravity） | 新偵測到 X（你之前略過時還沒有） |
+| 這個 skill 更新後新增了整合項目 | 改版後新增的整合項目 |
+| 你選了「稍後」，已經過了 14 天 | 你之前選擇稍後，現在再問一次 |
+| 你選了「納入」但沒有完成 | 你選擇納入，但還沒完成 |
+
+AI 在規劃美術任務時如果發現有等你決定的項目，也會列出來問你一次；而且**每項只問一次**。更新後如果有新的整合項目，自動更新的通知裡也會提醒你。
+
+### 它不會替你執行網路上的腳本
+
+Antigravity 和 Gemini CLI 的安裝，精靈**只會顯示官方的指令**，並提醒你「先用 `less` 看過內容再執行」，由你自己在另一個終端機視窗執行；裝好後回精靈按 Enter，它會重新偵測。pip 套件、去背模型（下載後驗證大小與 MD5）則是你選了才由精靈處理。
+
+### Cloudflare 的輸入流程
+
+選 Cloudflare 後，精靈會帶你：
 
 1. 問你要不要幫你打開 Cloudflare 登入頁（按 Enter 就會打開）。
 2. 請你貼上 **Account ID**，按 Enter。這一欄會顯示出來，你可以核對。
-3. 請你貼上 **API Token**，按 Enter。**這一欄貼上時畫面不會顯示任何字，這是正常的**，貼完直接按 Enter。
+3. 請你貼上 **API Token**。**這一欄貼上時畫面不會顯示任何字，這是正常的**；貼完它會告訴你**收到幾個字元**（讓你知道貼上有成功），再按 Enter。
 4. 自動連到 Cloudflare 驗證，成功會列出你的帳號可用的生圖模型。
+
+OpenAI、Gemini 的金鑰也是同樣的流程，而且會直接向對方確認這串金鑰有沒有效。
 
 ### 怎麼貼上
 
@@ -201,14 +227,24 @@ bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh
 | Windows Git Bash | `Shift + Insert`，或在視窗上按滑鼠右鍵 |
 | Linux 終端機 | `Ctrl + Shift + V` |
 
-### 輸入錯誤怎麼辦
+### 輸入錯了怎麼辦：不會結束，可以一直重來
+
+**輸入錯誤不會讓程式結束。** 它會告訴你哪裡不對，然後讓你重新輸入：
+
+- 看到「**按 Enter 重新輸入，輸入 q 離開**」：直接按 **Enter** 就能重貼；輸入 `q` 才會離開。
+- 錯誤的金鑰**不會被儲存**。
+- 如果已經存了、事後才發現貼錯：在精靈裡輸入 `reset 編號`（例如 `reset 5`），清掉那一項重新輸入。
+- 離開後想再回來：`bash ~/.config/art-kit/setup`，隨時都可以。
 
 | 訊息 | 原因與處理 |
 |---|---|
-| 沒有儲存：Account ID 應該是 32 位英數字 | 複製到的不是 Account ID，或多複製了別的字。回 4-3 重新複製。 |
-| 沒有儲存：Token 看起來不對 | **最常見原因是第二次貼的還是 Account ID。** 回 Cloudflare，確認剪貼簿裡是 Token 再貼。 |
-| 驗證失敗（HTTP 400 或 401、403） | Account ID 或 Token 不對，或 Token 缺少 Workers AI 的 Read 和 Edit 權限。腳本會自動把剛存的錯誤憑證刪掉，回 4-4 重新建立 Token 後再執行一次。 |
-| 連不上 Cloudflare | 網路或公司代理問題。憑證已存好，網路正常後再執行 `python3 ~/.agents/skills/art-director/scripts/gen.py --list-models` 驗證即可。 |
+| Account ID 應該是 32 位英數字 | 複製到的不是 Account ID，或多複製了別的字。回 4-3 重新複製，按 Enter 重貼。 |
+| Token 看起來不對 | **最常見原因是第二次貼的還是 Account ID。** 回 Cloudflare 確認剪貼簿裡是 Token，按 Enter 重貼。 |
+| Cloudflare 說這組憑證不對 | Account ID 或 Token 不對，或 Token 缺少 Workers AI 的 Read 和 Edit 權限。剛存的錯誤憑證已自動移除；回 4-4 重新建立 Token，按 Enter 重貼。 |
+| OpenAI／Google 回應 401、403 | 這串金鑰不對或已失效。按 Enter 重貼。 |
+| 連不上 Cloudflare／OpenAI／Google | 網路或公司代理問題。金鑰已先存好，網路正常後執行 `bash ~/.config/art-kit/setup` 或 `bash ~/.config/art-kit/setup --check` 確認。 |
+
+> 如果你是從 AI 工具的聊天視窗用 `!` 開頭執行，那裡**沒有鍵盤輸入**。程式會自動幫你開一個新的終端機視窗接手（macOS 與常見的 Linux 桌面）；沒有跳出視窗就請自己開終端機，再執行上面的指令。從自動開啟的視窗執行時，結束前會停住等你按 Enter，視窗不會一閃就關掉。
 
 ---
 

@@ -99,6 +99,11 @@ else warn "宿主 AI 還沒回報過內建能力（腳本看不到，要由 AI �
 if [ -f "$PD/matching.json" ]; then ok "已有美術分工媒合紀錄；成長紀錄 $(grep -c '^- \[' "$PD/growth.md" 2>/dev/null || echo 0) 筆（在 skill 資料夾之外，自動更新不會覆蓋）"
 else warn "還沒有媒合紀錄（AI 規劃階段執行 profile.py plan 後會產生）"; fi
 
+if [ -n "$PY" ] && [ -f "${AD:-$HERE/..}/scripts/setup.py" ]; then
+  PN="$("$PY" "${AD:-$HERE/..}/scripts/setup.py" --pending --brief 2>/dev/null)"
+  if [ -n "$PN" ]; then warn "$PN"; else ok "沒有等你決定的整合項目（想再看：bash ~/.config/art-kit/setup）"; fi
+fi
+
 echo; echo "=== 自動更新 ==="
 UCFG="$HOME/.config/art-kit/config"; UM="$(sed -n 's/^AUTO=//p' "$UCFG" 2>/dev/null | head -1)"
 if [ -f "$HERE/update.sh" ]; then

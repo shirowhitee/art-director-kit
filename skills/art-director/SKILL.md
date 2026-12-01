@@ -4,7 +4,7 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "0.5.0-dev"
+  version: "0.6.0-dev"
   status: 開發中，尚未是最終版
   contact: benny940718@gmail.com
 ---
@@ -18,19 +18,21 @@ metadata:
 ## 流程
 
 **0. 開工前**
-- 每天第一次使用時，靜默執行一次 `bash "$A/update.sh" --auto`（`$A` 的定義見「設定與工具」）。它自己判斷今天是否已檢查過，沒有新版或使用者沒開啟自動更新時不會輸出任何東西；如果輸出一行「【自動更新】」或「【更新提醒】」，把那一行轉告使用者，並說明要重新開啟 AI 工具才會載入新版。
 - 讀 `notebook.md`（已驗證的經驗與待驗證項目）和 `references/models.md`（模型矩陣）。
 - 若有記錄使用者偏好的 skill 或檔案（例如 lessons-learned 或專案的 CLAUDE.md），讀對應領域，當作常設偏好。
-- 若團隊或個人有共用素材庫（路徑向使用者確認，或看專案說明），先看庫裡有沒有。
+- 檢查學習區的通用素材資料夾設定（`python3 "$A/profile.py" assets show`，設定檔在 `~/.config/art-kit/profile/assets.json`，**不寫死路徑在 skill 裡**）：
+  - 若**已啟用**：先讀該資料夾的 `README.md` 與對應情境子資料夾（如 `公司/`、`LOGO類型/`、`網頁/` 等），找有沒有現成素材或風格參考；取用時複製進當前專案。
+  - 若**已停用**：不納入本次 pipeline，不假設本機存在素材庫。
+  - 若**尚未設定**：在下一步 `1.5` 連同功能勾選一起詢問使用者是否要設定路徑（或建立資料夾／停用）。
 - 要大量生圖，或 notebook 的模型清單超過一個月沒更新：先跑 `gen.py --list-models`，看有沒有新模型或模型消失。
 
 **1. 簡報（Brief）**：用途、放在哪、尺寸與比例、風格與色票（從專案現有設計取，不另起爐灶）、禁忌（LOGO、客戶資料）。能從專案推得出來的就不問使用者。
 
-**1.5 資源自檢與媒合**（規劃階段，列圖片清單之前；環境沒變可略過掃描，但每個新的宿主 session 都要重新回報自己的能力）
-1. `python3 "$A/profile.py" scan`：掃描電腦的工具、skill、金鑰有無、顯卡（距上次超過 7 天就重掃）。
-2. 如實回報**你自己**這個宿主的內建能力：看自己的工具清單，不要憑印象；不確定就標 `unknown`，經使用者同意後用一次小呼叫實測。`python3 "$A/profile.py" agent set --host <claude-code|codex|gemini-cli|cursor|other> image_generation=… vision=… video_generation=… canva_connector=…`
-3. `python3 "$A/profile.py" plan --type website|deck|video|poster|brand|generic --host <宿主>`：列出每個階段誰負責、誰做草稿、備案、缺口，以及建議先載入的其他 skill；結果自動存進成長區。
-4. 依判斷調整媒合；有缺口就照 `references/pipeline.md` 的「沒有生圖資源時」引導使用者申請，不要默默降級。交叉使用的原則（定稿與草稿分開、生圖與審稿盡量不同家）也在那裡。
+**1.5 資源自檢、分功能勾選整合與多模型媒合**（規劃階段，列圖片清單之前；環境沒變可略過掃描，但每個新的宿主 session 都要重新回報自己的能力）
+1. `python3 "$A/profile.py" scan`：掃描電腦已安裝的 AI 軟體（Antigravity、Claude、ChatGPT/Codex、Gemini、Chrome 等）、工具、skill、金鑰有無、顯卡（距上次超過 7 天就重掃）。
+2. 如實回報**你自己**這個宿主的內建能力：看自己的工具清單，不要憑印象；不確定就標 `unknown`，經使用者同意後用一次小呼叫實測。`python3 "$A/profile.py" agent set --host <antigravity|claude-code|codex|gemini-cli|cursor|other> image_generation=… vision=… video_generation=… canva_connector=…`
+3. `python3 "$A/profile.py" plan --type website|deck|video|poster|brand|generic --host <宿主>`：依本機全部可用資源編排**多模型分工 Pipeline**（探索草稿、主視覺定稿、備援鏈、局部改圖、跨廠家審稿、精確排版、後製），不單獨依賴單一廠家；結果自動存進成長區。
+4. **等你決定的整合項目**：`scan` 輸出（或 `python3 "$A/setup.py" --pending`）若列出 ★ 等你決定的項目（新偵測到的軟體、改版後新增的整合項目、之前選「稍後」已到期、選了納入但沒完成），**一次向使用者列出清單**（用途、來源、大小與費用），讓他逐項選：納入、略過、稍後。把答案記下來：`python3 "$A/setup.py" --decide id=include|decline|later,…`；要納入而且需要下載或整合的，**經使用者同意後**才執行 `python3 "$A/setup.py" --install <id> --yes`。**每項只問一次**，沒回答的記成 `later`（14 天後才會再問），不要反覆追問。需要金鑰或帳號登入的，請使用者自己在**真正的終端機**執行 `bash ~/.config/art-kit/setup` 輸入（不要把金鑰貼進對話）；輸入錯了那個精靈會讓他重來，**不必回頭問你**。Antigravity 與 Gemini CLI 的安裝指令由使用者看過內容後自己執行，不要替他用 `curl | bash` 執行。細節見 `references/pipeline.md`。
 
 **2. 圖片清單**：先把整個成品需要的每一張圖列出來，再動手。每張寫：編號｜用途與位置｜製作路線｜模型｜尺寸｜後製步驟｜驗收標準。大專案把清單給使用者看一次；小任務放在心裡就好。先想「這張圖要幫頁面說什麼」，再想畫什麼。
 
@@ -49,7 +51,9 @@ metadata:
 
 **7. 整合與驗證**：放進真正的頁面、簡報或影片，截圖看最終效果（含窄寬度），不是只看單張圖好不好看。圖在上下文裡不協調就回到第 4 或第 6 步。
 
-**8. 收尾與迭代**：存素材、寫筆記（下節）、報告做了什麼和下一步建議。
+**8. 收尾與迭代**：
+- 若已啟用「通用素材資料夾」且本次產出了**可跨專案重用**的素材（如通用背景、去背後的主體、標準圖示、成品視覺），依情境放進對應子資料夾（沒有合適分類可依情境新建子資料夾，不要全塞在根目錄），並更新 `來源.md`（工具、日期、提示詞／授權；舊版移進 `_舊版/` 不覆蓋）。一次性的圖留在專案裡就好。
+- 寫筆記（下節）、報告做了什麼和下一步建議。
 
 ## 多角色分工
 
@@ -78,24 +82,27 @@ metadata:
 
 ## 邊界
 
-- 公司與產品的官方 LOGO 只用官方檔案（素材庫或品牌部門提供），不重畫、不生成、不從網路抓。
+- 若已啟用通用素材資料夾，公司／品牌／產品既有的正式 LOGO 只用素材庫裡的版本，不重畫、不生成、不從網路抓。
 - 提示詞會送到外部生圖服務（Cloudflare、其他 API，或宿主的雲端模型），不放客戶名稱、內部資料或未去識別化的內容。
 - 生成圖的商用授權未確認；用於對外成品前請使用者確認。放進素材庫要在 `來源.md` 註明工具、日期、提示詞。
 - 不生成真人肖像或名人。
 
 ## 設定與工具
 
-**生圖資源全部選填**：宿主自帶生圖或已有其他金鑰就不需要 Cloudflare。以下是 Cloudflare（選填）的設定。憑證在 `~/.config/cloudflare-ai/account-id` 與 `api-token`（權限 600）。不要顯示、不要寫進專案檔或對話。第一次設定直接執行 scripts 資料夾裡的 `setup-cloudflare.sh`（`bash "$A/setup-cloudflare.sh"`，`$A` 見下方），它會引導你到 Cloudflare 申請免費帳號與 Token 並安全存檔。手動做法：Cloudflare 後台 AI → Workers AI → Use REST API，取得 Account ID 並建立 Workers AI API Token（Read＋Edit），在真正的終端機輸入（密碼欄位用 `read -s`，貼上時不會顯示）。聊天視窗的 `!` 模式收不到鍵盤輸入；從那裡執行 `setup-cloudflare.sh` 時，腳本會自動開一個新的終端機視窗。
+**生圖資源全部選填**：宿主自帶生圖或已有其他金鑰就不需要 Cloudflare。以下是 Cloudflare（選填）的設定。輸入金鑰或憑證時若貼錯，不用問 AI：直接執行 `bash ~/.config/art-kit/setup` 回到設定精靈，會告訴你哪裡不對並讓你重來。憑證在 `~/.config/cloudflare-ai/account-id` 與 `api-token`（權限 600）。不要顯示、不要寫進專案檔或對話。重新設定：Cloudflare 後台 AI → Workers AI → Use REST API，取得 Account ID 並建立 Workers AI API Token（Read＋Edit），在真正的終端機輸入（密碼欄位用 `read -s`，貼上時不會顯示）。聊天視窗的 `!` 模式收不到鍵盤輸入；從那裡執行 `setup-cloudflare.sh` 時，腳本會自動開一個新的終端機視窗。
 
 ```bash
-# 本 skill 的 scripts 位置依 AI 工具而異（Codex、Cursor 等用 ~/.agents/skills，Claude Code 用 ~/.claude/skills），先找到它：
-A=$(ls -d ~/.agents/skills/art-director/scripts ~/.claude/skills/art-director/scripts 2>/dev/null | head -1)
+# 本 skill 的 scripts 位置依 AI 工具而異（Claude Code 用 ~/.claude/skills，Antigravity 用 ~/.gemini/config/skills，其他用 ~/.agents/skills），先找到它：
+A=$(ls -d ~/.claude/skills/art-director/scripts ~/.gemini/config/skills/art-director/scripts ~/.agents/skills/art-director/scripts 2>/dev/null | head -1)
+python3 $A/setup.py --check --json                                        # 偵測裝置軟體與可勾選下載／整合項目（終端機互動可直接跑 python3 $A/setup.py）
 python3 $A/profile.py scan                                                # 資源自檢；另有 agent set、plan、log、show，見 references/pipeline.md
-python3 $A/gen.py "prompt" --out out.jpg --model k9 --size 1536x864     # 生圖；--ref a.jpg 做編輯；--n 3 多張
-python3 $A/gen.py --list-models                                          # 帳號目前有哪些模型
-python3 $A/imgtool.py -h                                                 # 後製指令：rmbg keyout trim crop fit overlay grid round convert
-python3 $A/bench.py --models k9 phoenix --prompts flat                   # 實測題組，會耗額度，先看 references/models.md
-python3 $A/openverse.py search --type audio --q "ambient"                    # 找開放授權的音樂、音效、圖片（API，免金鑰）；下載用 get，授權會記進 來源.md
+python3 $A/agy_gen.py "prompt" --out out.jpg [--ref a.jpg]                # 外部宿主（Claude Code/Codex）透過 agy 呼叫 Antigravity 生圖
+python3 $A/openai_gen.py "prompt" --out out.png [--ref a.png]             # OpenAI gpt-image-1 生圖／改圖（OPENAI_API_KEY 或 ~/.config/openai/api-key）
+python3 $A/gen.py "prompt" --out out.jpg --model k9 --size 1536x864       # Cloudflare Workers AI 生圖；--ref a.jpg 做編輯；--n 3 多張
+python3 $A/gen.py --list-models                                           # Cloudflare 帳號目前有哪些模型
+python3 $A/imgtool.py -h                                                  # 後製指令：rmbg keyout trim crop fit overlay grid round convert
+python3 $A/bench.py --models k9 phoenix --prompts flat                    # 實測題組，會耗額度，先看 references/models.md
+python3 $A/openverse.py search --type audio --q "ambient"                 # 找開放授權的音樂、音效、圖片（API，免金鑰）；下載用 get，授權會記進 來源.md
 ```
 
 額度用完時 `gen.py` 會明確說明並停止；等隔天再生，不要用迴圈硬打。去背需要本機模型 `~/.cache/imgtool/u2net.onnx`（約 168 MB），不存在時見 `references/models.md` 的下載說明，下載前要先取得使用者同意。
@@ -109,9 +116,9 @@ python3 $A/openverse.py search --type audio --q "ambient"                    # �
 - `references/prompting.md`：怎麼向模型提要求。
 - `references/video.md`：從靜態圖與素材做影片鏡頭。
 - `references/animation.md`：動畫與影片的完整流程、已驗證的配方、社群 16 項工具的評估。
-- `scripts/`：`profile.py` 與 `resources.json`（資源自檢與媒合）、`verify_models.py`（驗證你帳號上各生圖模型的實際行為，會耗額度）、`gen.py`、`imgtool.py`、`bench.py`、`openverse.py`、`scenes.py`（量參考影片的轉場）、`check.sh`（健檢）、`update.sh`（更新）、`setup-cloudflare.sh`（設定憑證）。
+- `scripts/`：`profile.py` 與 `resources.json`（資源自檢與媒合）、`verify_models.py`（驗證你帳號上各生圖模型的實際行為，會耗額度）、`gen.py`、`imgtool.py`、`bench.py`、`openverse.py`、`scenes.py`（量參考影片的轉場）。
 
 ## 作者與授權
 
-作者：Benny Lin。目前為開發中版本（0.5.0-dev），尚未是最終版，內容可能變動。
+作者：Benny Lin。目前為開發中版本（0.6.0-dev），尚未是最終版，內容可能變動。
 授權：僅限個人使用，不得複製或轉散布。遇到問題請聯絡 benny940718@gmail.com。

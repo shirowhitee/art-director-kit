@@ -1,7 +1,8 @@
 {
-  "version": 1,
+  "version": 2,
   "comment": "資源規則：哪些資源能擔任哪個階段。這份會隨 skill 更新；偵測結果與媒合紀錄存在 ~/.config/art-kit/profile/，不在這裡。pref 越大越優先；role: final=定稿、draft=草稿與批次、any=都可以。",
   "host_family": {
+    "antigravity": "google",
     "claude-code": "anthropic",
     "codex": "openai",
     "gemini-cli": "google",
@@ -37,6 +38,38 @@
       "serves": {"raster": {"pref": 9, "role": "final", "note": "通常品質最好、可在對話中直接迭代；圖上的文字與 LOGO 仍不交給它"},
                  "edit": {"pref": 8, "role": "final"}}
     },
+    "antigravity-image": {
+      "name": "Antigravity 生圖（agy CLI）", "kind": "tool", "family": "google",
+      "detect": {"any": ["cmd:agy", "file:~/.local/bin/agy"]},
+      "cost": "含在 Antigravity 方案內（免額外 API Key）",
+      "adapter": "scripts/agy_gen.py（已實測生圖；預設用 agy 的 --sandbox，不略過權限；生圖與 --ref 改圖皆已於 2026-12-01 實測）",
+      "setup": "python3 scripts/setup.py --install antigravity",
+      "serves": {"raster": {"pref": 9, "role": "final", "note": "給外部宿主（如 Claude Code／Codex）呼叫 Antigravity 定稿生圖；圖上文字與 LOGO 仍不交給它"},
+                 "edit": {"pref": 8, "role": "final", "note": "支援 --ref 參考圖編輯"}}
+    },
+    "gemini-nano-banana": {
+      "name": "Gemini Nano Banana（gemini-api CLI）", "kind": "api", "family": "google",
+      "detect": {"all": [
+        {"any": ["cmd:gemini-api", "file:~/.local/bin/gemini-api"]},
+        {"any": ["file:~/.config/gemini/api-key", "file:~/.config/gemini-api/config.yaml", "env:GEMINI_API_KEY", "env:GOOGLE_API_KEY"]}
+      ]},
+      "cost": "圖像生成需 Gemini API 計費（gemini-nano-banana-2.1 / gemini-3-pro-image）",
+      "adapter": "gemini-api image -m gemini-nano-banana-2.1（支援 -i 編輯與 --aspect-ratio）",
+      "setup": "python3 scripts/setup.py --install gemini-api",
+      "serves": {"raster": {"pref": 8, "role": "final", "note": "Nano Banana 生圖，支援 512..4K 與多種長寬比"},
+                 "edit": {"pref": 8, "role": "final", "note": "gemini-api image -i <ref> 參考圖編修"},
+                 "review": {"pref": 7, "role": "any", "note": "gemini-api analyze 看圖審稿"},
+                 "videogen": {"pref": 7, "role": "final", "note": "gemini-api video -m gemini-omni-1.2-flash"}}
+    },
+    "openai-api": {
+      "name": "OpenAI / GPT 生圖（gpt-image-1）", "kind": "api", "family": "openai",
+      "detect": {"any": ["env:OPENAI_API_KEY", "file:~/.config/openai/api-key"]},
+      "cost": "按量計費（OpenAI Images API）",
+      "adapter": "scripts/openai_gen.py（已內建，呼叫 gpt-image-1 生圖／改圖；尚未用真實金鑰實測）",
+      "setup": "python3 scripts/setup.py --install openai",
+      "serves": {"raster": {"pref": 8, "role": "final", "note": "gpt-image-1，適合寫實與多元素構圖；可與 Google 模型交叉分工"},
+                 "edit": {"pref": 8, "role": "final", "note": "支援 --ref 參考圖編輯"}}
+    },
     "agent-vision": {
       "name": "宿主 AI 看圖能力", "kind": "agent", "family": "host", "detect": "agent:vision",
       "cost": "含在你的 AI 方案內", "adapter": "宿主工具本身",
@@ -58,32 +91,26 @@
       "name": "Cloudflare Workers AI（選填）", "kind": "api", "family": "cloudflare",
       "detect": {"all": ["file:~/.config/cloudflare-ai/account-id", "file:~/.config/cloudflare-ai/api-token"]},
       "cost": "免費方案每天 10,000 neurons，各模型共用；用光要等重置（已知不是 UTC 00:00）",
-      "adapter": "scripts/gen.py（已實作，已實測 k9 與 schnell 等路徑；新版 multipart 待額度驗證）",
-      "setup": "bash scripts/setup-cloudflare.sh",
-      "serves": {"raster": {"pref": 7, "role": "draft", "note": "6 個模型，便宜的做草稿與批次、dev 做定稿；見 references/models.md"},
+      "adapter": "scripts/gen.py（已實作並於 2026-12-01 實測，6 個模型：schnell／k4／phoenix／k9／lucid／dev）",
+      "setup": "python3 scripts/setup.py --install cloudflare",
+      "serves": {"raster": {"pref": 7, "role": "draft", "note": "免費額度適合草稿探索、批次變體、白底去背素材；見 references/models.md"},
                  "edit": {"pref": 6, "role": "any", "note": "k9 或 dev 加單張 --ref"}}
     },
     "gemini-api": {
-      "name": "Gemini API", "kind": "api", "family": "google",
-      "detect": {"any": ["file:~/.config/gemini/api-key", "env:GEMINI_API_KEY", "env:GOOGLE_API_KEY"]},
-      "cost": "文字免費層可用（已實測）；圖像生成需要付費方案（已查官方定價頁，免費層不提供）", "adapter": "本包尚無轉接器，需要自行呼叫 REST API",
-      "setup": "到 Google AI Studio 建立 API 金鑰；圖像生成要先啟用付費方案",
-      "serves": {"review": {"pref": 6, "role": "any", "note": "文字已實測，看圖能力未實測；與非 Google 的宿主搭配可做交叉審稿"}}
-    },
-    "openai-api": {
-      "name": "OpenAI API", "kind": "api", "family": "openai",
-      "detect": "env:OPENAI_API_KEY", "cost": "按量計費（定價未查證，申請前請看官方頁）", "adapter": "本包尚無轉接器，需要自行呼叫 REST API",
-      "setup": "到 OpenAI 平台建立 API 金鑰並設定計費",
-      "serves": {"raster": {"pref": 7, "role": "final"}, "edit": {"pref": 7, "role": "final"}}
+      "name": "Gemini API（金鑰）", "kind": "api", "family": "google",
+      "detect": {"any": ["file:~/.config/gemini/api-key", "file:~/.config/gemini-api/config.yaml", "env:GEMINI_API_KEY", "env:GOOGLE_API_KEY"]},
+      "cost": "文字免費層可用；圖像生成需付費方案", "adapter": "建議執行 python3 scripts/setup.py --install gemini-api 啟用 Nano Banana CLI",
+      "setup": "python3 scripts/setup.py --install gemini-api",
+      "serves": {"review": {"pref": 5, "role": "any", "note": "與非 Google 宿主搭配可做交叉審稿"}}
     },
     "imgtool": {
       "name": "imgtool（Pillow＋numpy）", "kind": "tool", "family": "local", "detect": {"all": ["pyimport:PIL", "pyimport:numpy"]},
-      "cost": "免費，本機", "adapter": "scripts/imgtool.py（已實測）", "setup": "python3 -m pip install --user pillow numpy",
+      "cost": "免費，本機", "adapter": "scripts/imgtool.py（已實測）", "setup": "python3 scripts/setup.py --install imgtool-deps",
       "serves": {"post": {"pref": 9, "role": "any", "note": "裁切、縮放、疊圖、拼貼、摳純色背景、圓角、轉檔"}}
     },
     "rmbg": {
       "name": "去背模型（U²-Net）", "kind": "tool", "family": "local", "detect": {"all": ["file:~/.cache/imgtool/u2net.onnx", "pyimport:onnxruntime"]},
-      "cost": "免費，本機", "adapter": "scripts/imgtool.py rmbg（已實測）", "setup": "bash install.sh --with-rmbg",
+      "cost": "免費，本機", "adapter": "scripts/imgtool.py rmbg（已實測）", "setup": "python3 scripts/setup.py --install u2net",
       "serves": {"post": {"pref": 8, "role": "any", "note": "任意背景去背"}}
     },
     "chrome-render": {
@@ -94,7 +121,7 @@
     },
     "ffmpeg": {
       "name": "ffmpeg", "kind": "tool", "family": "local", "detect": "cmd:ffmpeg",
-      "cost": "免費，本機", "adapter": "見 references/animation.md 的配方（已實測）", "setup": "macOS：brew install ffmpeg；Windows：winget install ffmpeg",
+      "cost": "免費，本機", "adapter": "見 references/animation.md 的配方（已實測）", "setup": "python3 scripts/setup.py --install ffmpeg",
       "serves": {"motion": {"pref": 8, "role": "final", "note": "zoompan、xfade、concat、混音、匯出"},
                  "captions": {"pref": 7, "role": "final", "note": "SRT 燒進影片（中文已實測）"},
                  "audio": {"pref": 3, "role": "any", "note": "混音與淡出"}}
@@ -121,13 +148,13 @@
       "serves": {"motion": {"pref": 2, "role": "any", "note": "動態原則（時長、緩動、編排）；做動態前先載入"}}}
   },
   "gaps": {
-    "raster": "沒有任何生圖資源。選項：①用宿主 AI 自帶的生圖（若它有）；②申請免費的 Cloudflare Workers AI（本包已有轉接器，執行 scripts/setup-cloudflare.sh，約 5 分鐘，不用信用卡）；③付費 API（OpenAI、Gemini 圖像，本包尚無轉接器）。都不要的話，改走非生成路線：Openverse 找開放授權圖片、SVG 或 HTML 繪製、截圖、素材庫。",
-    "edit": "沒有可以改圖的資源。選項同 raster；單張圖改色可用 Cloudflare 的 k9 或 dev 加 --ref。",
+    "raster": "沒有任何生圖資源。請執行 `python3 scripts/setup.py` 分功能勾選整合：Antigravity（agy CLI）、Gemini Nano Banana、OpenAI gpt-image-1 或免費 Cloudflare Workers AI；也可改走非生成路線（Openverse／SVG／HTML／素材庫）。",
+    "edit": "沒有可以改圖的資源。選項同 raster（支援 --ref 的有 Antigravity、Gemini Nano Banana、OpenAI gpt-image-1、Cloudflare k9/dev）。",
     "exact": "沒有排版轉圖的工具。安裝 Google Chrome 後可用 HTML 排版再截圖。",
     "vector": "沒有向量相關 skill。可由 AI 直接寫 SVG；要更好的標誌與插圖，安裝 svg-logo-designer、create-svg-illustrations。",
-    "post": "沒有後製工具。安裝 Pillow 與 numpy：python3 -m pip install --user pillow numpy。",
-    "review": "沒有看圖能力。請使用者自己看圖，或改用有看圖能力的宿主。",
-    "motion": "沒有影片組裝工具。安裝 ffmpeg（macOS：brew install ffmpeg）。",
+    "post": "沒有後製工具。執行 `python3 scripts/setup.py --install imgtool-deps,u2net`。",
+    "review": "沒有看圖能力。請使用者自己看圖，或改用有看圖能力的宿主／Gemini API。",
+    "motion": "沒有影片組裝工具。執行 `python3 scripts/setup.py --install ffmpeg`。",
     "audio": "沒有素材搜尋管道（正常情況下 Openverse 一定可用，除非沒有網路）。",
     "captions": "沒有字幕管道。安裝 ffmpeg，可用 SRT 燒錄。",
     "videogen": "沒有 AI 生成影片的資源（選用，不影響其他階段）。改用靜態圖加鏡頭運動（ffmpeg zoompan 與 xfade）。"
