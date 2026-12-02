@@ -1,6 +1,6 @@
 # 新手教學：從下載到第一次生圖
 
-> **版本 1.0.1。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+> **版本 1.0.2。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
 
 整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
 
@@ -67,16 +67,14 @@ bash install.sh
 在 PowerShell 裡進入下載的資料夾後執行：
 
 ```powershell
-.\install.ps1
+.\install.cmd
 ```
 
-如果顯示「因為這個系統上已停用指令碼執行」，改用：
+`install.cmd` 會用「只對這一次放行」的方式執行 `install.ps1`，不會更改你電腦的安全設定。**請不要直接執行 `.\install.ps1`**：Windows 預設禁止執行 PowerShell 指令碼，會顯示「因為這個系統上已停用指令碼執行」。你也可以直接在檔案總管裡對 `install.cmd` 按兩下。
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1
-```
+要帶參數時照加，例如 `.\install.cmd --with ppt,web`。
 
-> Windows 的 `install.ps1` 作者沒有環境可以測試，如果遇到問題請回報，謝謝。
+> Windows 的安裝腳本作者沒有環境可以測試，目前只有同事回報的一次試跑（已修正當時的亂碼與指令碼被禁用兩個問題），仍可能有其他問題，請回報，謝謝。
 
 ### 安裝時會看到什麼
 

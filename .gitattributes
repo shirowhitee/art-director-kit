@@ -1,0 +1,9 @@
+# 一律用 LF（Windows 的 git 預設會轉成 CRLF，bash 腳本會因此壞掉）
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.cmd text eol=crlf

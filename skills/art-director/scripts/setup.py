@@ -18,6 +18,12 @@
 其他時候不會一直問。
 """
 from __future__ import annotations
+# Windows：預設編碼不是 UTF-8 時（例如繁中 Windows 的 cp950），改用 UTF-8 模式重跑一次，避免中文亂碼或讀檔失敗
+import os as _os, sys as _sys
+if _os.name == "nt" and not _sys.flags.utf8_mode and not _os.environ.get("PYTHONUTF8"):
+    import subprocess as _sp
+    _os.environ["PYTHONUTF8"] = "1"
+    raise SystemExit(_sp.call([_sys.executable] + _sys.argv))
 
 import argparse
 import getpass

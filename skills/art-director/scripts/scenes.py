@@ -9,6 +9,12 @@ footage), so spikes are found relative to the video's own typical score: anythin
 median (and above a tiny floor) counts. Spikes closer than --merge-sec are grouped into one transition.
 Prints each transition's start/end, then the length of every shot between them.
 """
+# Windows：預設編碼不是 UTF-8 時（例如繁中 Windows 的 cp950），改用 UTF-8 模式重跑一次，避免中文亂碼或讀檔失敗
+import os as _os, sys as _sys
+if _os.name == "nt" and not _sys.flags.utf8_mode and not _os.environ.get("PYTHONUTF8"):
+    import subprocess as _sp
+    _os.environ["PYTHONUTF8"] = "1"
+    raise SystemExit(_sp.call([_sys.executable] + _sys.argv))
 import argparse, os, re, shutil, statistics, subprocess, sys, tempfile
 
 

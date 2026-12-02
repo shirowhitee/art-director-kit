@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.0.1。** 已知限制見下方「已實測與未實測」：Windows、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.0.2。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -38,7 +38,7 @@ AI 會讀這份說明，問你幾個問題（要裝哪些延伸、要不要自�
    - 要裝進哪些 AI 工具？預設只裝你自己這一個（`--agents` 填你自己的名稱，例如 `claude-code`、`codex`、`cursor`；輕量安裝只支援這三種，其他工具會需要 Node.js，先告知使用者並取得同意）。
 3. **用不互動方式安裝**（不要開互動選單）：
    `bash install.sh --yes --with <選的組，逗號分隔> --agents <你的工具> --auto-update <選的>`
-   沒選延伸就用 `--core`。Windows 改用 PowerShell 執行 `.\install.ps1`（同樣的參數；未實測）。
+   沒選延伸就用 `--core`。Windows 改在 PowerShell 執行 `.\install.cmd`（同樣的參數；不要直接執行 install.ps1，會被系統的指令碼禁用擋下）。
 4. **檢查**：`bash install.sh --check --quick`，用白話告訴使用者結果。
 5. **金鑰與整合設定**：不要處理、也不要請使用者貼進對話。要設定 Cloudflare 生圖，執行
    `bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh`；要設定其他項目（OpenAI、Gemini、Antigravity、去背模型、素材資料夾）執行
@@ -53,7 +53,7 @@ AI 會讀這份說明，問你幾個問題（要裝哪些延伸、要不要自�
 ```bash
 git clone https://github.com/shirowhitee/art-director-kit.git
 cd art-director-kit
-bash install.sh          # Windows 請用 PowerShell 執行 .\install.ps1（未實測）
+bash install.sh          # Windows 請在 PowerShell 執行 .\install.cmd（不要直接跑 install.ps1）
 ```
 
 之後的設定（申請 Cloudflare、輸入 API）見 [TUTORIAL.md](TUTORIAL.md)，約 5 分鐘。
@@ -204,7 +204,7 @@ npx skills remove <skill 名稱> -g        # 移除某個第三方 skill
 
 ```
 install.sh              安裝腳本（macOS／Linux／Git Bash）
-install.ps1             Windows 啟動器（未實測）
+install.cmd / install.ps1   Windows 啟動器（install.cmd 負責繞過指令碼禁用；只有一次同事試跑）
 manifest.tsv            清單（安裝腳本與本文件的資料來源，要增減 skill 改這裡）
 TUTORIAL.md             新手教學
 RULES-snippet.md        貼進 AI 工具全域指示檔的自動調用規則

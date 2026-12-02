@@ -11,6 +11,12 @@
   negative  phoenix 有／沒有反向提示詞的對照圖（輸出對照圖給人看）
 結果印在畫面上，並寫成 out_dir/verify_report.md。對照圖要人（或 AI）自己看過才能下結論。
 """
+# Windows：預設編碼不是 UTF-8 時（例如繁中 Windows 的 cp950），改用 UTF-8 模式重跑一次，避免中文亂碼或讀檔失敗
+import os as _os, sys as _sys
+if _os.name == "nt" and not _sys.flags.utf8_mode and not _os.environ.get("PYTHONUTF8"):
+    import subprocess as _sp
+    _os.environ["PYTHONUTF8"] = "1"
+    raise SystemExit(_sp.call([_sys.executable] + _sys.argv))
 import argparse, hashlib, os, subprocess, sys, tempfile, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))

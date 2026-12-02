@@ -13,6 +13,12 @@ Licence notes (the script prints each result's licence; you still have to follow
 - "commercial" (default) excludes NonCommercial licences. "cc0" keeps only CC0 and public-domain marks.
 Ask the user before downloading anything: say the file, the source and the size.
 """
+# Windows：預設編碼不是 UTF-8 時（例如繁中 Windows 的 cp950），改用 UTF-8 模式重跑一次，避免中文亂碼或讀檔失敗
+import os as _os, sys as _sys
+if _os.name == "nt" and not _sys.flags.utf8_mode and not _os.environ.get("PYTHONUTF8"):
+    import subprocess as _sp
+    _os.environ["PYTHONUTF8"] = "1"
+    raise SystemExit(_sp.call([_sys.executable] + _sys.argv))
 import argparse, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 API = "https://api.openverse.org/v1"

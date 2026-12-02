@@ -1,13 +1,19 @@
-# 美術 Skill 共享包 Windows 啟動器
-# 注意：作者沒有 Windows 環境，這支腳本「尚未實測」。如果你試了有問題，請回報給作者。
+﻿# 美術 Skill 共享包 Windows 啟動器
+# 注意：作者沒有 Windows 環境，這支腳本只有同事回報的一次實測（1.0.2 修正了編碼問題），仍可能有其他問題。
+# 本檔必須存成「UTF-8 含 BOM」，否則 Windows PowerShell 5.1 會把中文讀成亂碼而無法執行；請不要用編輯器改成無 BOM。如果你試了有問題，請回報給作者。
 #
 # 它做的事：檢查 Git、Python → 缺的用 winget 安裝（會先問你）→ 用 Git Bash 執行 install.sh。
 # Node.js 不是必要的；只有選了需要 npx 的 AI 工具時，install.sh 才會另外問你。
-# 用法：在 PowerShell 裡執行   .\install.ps1
-# 若被「執行原則」擋住，改用：  powershell -ExecutionPolicy Bypass -File .\install.ps1
+# 用法：在 PowerShell 裡執行   .\install.cmd   （它會用只對這一次放行的方式呼叫本檔，不用改系統設定）
+# 直接執行 .\install.ps1 會被 Windows 預設的「指令碼已停用」擋下；若要直接跑：powershell -ExecutionPolicy Bypass -File .\install.ps1
 # 其餘參數會原樣傳給 install.sh，例如： .\install.ps1 --with ppt,web
 
 param([Parameter(ValueFromRemainingArguments = $true)] $Rest)
+
+# 讓畫面與 Python 都用 UTF-8，避免中文亂碼（繁中 Windows 預設是 cp950）
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; $OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
 
 Write-Host "美術 Skill 共享包（Windows 啟動器；尚未實測）"
 Write-Host "作者 Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布"

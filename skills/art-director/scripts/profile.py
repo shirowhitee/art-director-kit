@@ -12,6 +12,12 @@
 所以 skill 自動更新不會覆蓋它。規則檔 resources.json 在這支腳本旁邊，會隨 skill 更新。
 宿主 AI 自帶的能力（生圖、看圖、影片、Canva 這類連接器）腳本看不到，要由 AI 自己回報（agent set）。
 """
+# Windows：預設編碼不是 UTF-8 時（例如繁中 Windows 的 cp950），改用 UTF-8 模式重跑一次，避免中文亂碼或讀檔失敗
+import os as _os, sys as _sys
+if _os.name == "nt" and not _sys.flags.utf8_mode and not _os.environ.get("PYTHONUTF8"):
+    import subprocess as _sp
+    _os.environ["PYTHONUTF8"] = "1"
+    raise SystemExit(_sp.call([_sys.executable] + _sys.argv))
 import argparse, hashlib, importlib.util, json, os, platform, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
