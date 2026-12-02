@@ -1,6 +1,6 @@
 # 新手教學：從下載到第一次生圖
 
-> **版本 1.0.2。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+> **版本 1.0.3。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
 
 整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
 

@@ -1,13 +1,13 @@
 # 美術 Skill 共享包
 
-> **版本 1.0.2。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.0.3。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
 給 AI 程式助理用的美術工具組。一次裝好設計、簡報、網站設計、影片相關的 skill，再加上一套「自己規劃要哪些圖、用免費模型生圖、後製合成」的流程（`art-director`）。
 
 - **不只支援 Claude。** 安裝時可以選要裝進哪些 AI 工具：Claude Code、OpenAI Codex、Cursor、Gemini CLI、GitHub Copilot、Windsurf 等約 70 種（由 `npx skills` 支援）。
-- **安裝時勾選要哪些。** 共 35 個第三方 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
+- **安裝時勾選要哪些。** 共 36 個第三方 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
 - **不一定要 Node.js。** 用 Claude Code、Codex、Cursor 時，預設用輕量方式（git 直接下載），不需要、也不會下載 Node.js；只有選了其他 AI 工具才需要，那時會先問你。安裝前會列出「這次會下載什麼、多大」，你同意才開始。
 - **安裝精靈與決定紀錄。** 掃描你的電腦後，由**你決定**要納入哪些整合項目（Antigravity、Gemini、OpenAI、Cloudflare、素材資料夾、去背模型…）、要不要下載，並記住你的決定；只有「新偵測到相關軟體」「改版後新增項目」「稍後到期」時才會再問。**輸入錯了不會結束，可以一直重來。** 隨時用 `bash ~/.config/art-kit/setup` 重新開啟，不用問 AI。精靈不會替你執行網路上的腳本，只顯示官方指令讓你看過再自己執行。
 - **自我檢查。** `bash install.sh --check` 逐項確認元件、skill、腳本與 Cloudflare 憑證是否正常。
@@ -111,6 +111,7 @@ bash install.sh          # Windows 請在 PowerShell 執行 .\install.cmd（不�
 | `remotion-captions` | 影片字幕、轉錄與字幕動畫 | [remotion-dev/skills](https://github.com/remotion-dev/skills) |
 | `video-editing` | 真實影片素材的剪輯與 ffmpeg 後製 | [affaan-m/ecc](https://github.com/affaan-m/ecc) |
 | `lemo-opuscar` | 以指定風格（水墨、水彩、浮世繪等）用程式做短片 | [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) |
+| `make-the-film` | 用程式碼從零做短片的流程（粗剪先行、交付前量測）；與 lemo-opuscar 互補 | [JamesDimachkie/make-the-film](https://github.com/JamesDimachkie/make-the-film) |
 
 **圖表與架構圖**（組名 `diagrams`）
 

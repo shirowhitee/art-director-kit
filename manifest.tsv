@@ -24,6 +24,7 @@ opt	video	remotion-render	remotion-render	remotion-dev/skills	-	渲染與匯出 
 opt	video	remotion-captions	remotion-captions	remotion-dev/skills	-	影片字幕、轉錄與字幕動畫
 opt	video	video-editing	video-editing	affaan-m/ecc	-	真實影片素材的剪輯與 ffmpeg 後製
 opt	video	lemo-opuscar	lemo-opuscar	lemomo-ai/lemo-opuscar	-	以指定風格（水墨、水彩、浮世繪等）用程式做短片
+opt	video	make-the-film	make-the-film	JamesDimachkie/make-the-film	-	用程式碼從零做短片（畫面與聲音皆合成）的流程與交付驗收（純文字，無腳本）
 opt	diagrams	mermaid-diagrams	mermaid-diagrams	softaworks/agent-toolkit	-	流程圖、時序圖、ER 圖等 Mermaid 圖
 opt	diagrams	c4-architecture	c4-architecture	softaworks/agent-toolkit	-	C4 架構圖（情境、容器、元件）
 opt	game	pixel-art-sprites	pixel-art-sprites	omer-metin/skills-for-antigravity	-	像素美術與 sprite 動畫
