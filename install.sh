@@ -605,9 +605,10 @@ fi
 cat <<'EOF'
 === 完成。接下來 ===
   1. 重新開啟你的 AI 工具（Claude Code、Codex、Cursor…），新的 skill 才會載入。
-  2. 設定生圖憑證（免費 Cloudflare 帳號，約 5 分鐘）：
-       bash ~/.config/art-kit/setup
-     （這是設定精靈：掃描你的電腦、讓你決定要納入哪些項目；輸入錯了可以重來，之後隨時可以再開）
+  2. 設定生圖憑證（免費 Cloudflare 帳號，約 5 分鐘）。最簡單：重新開啟 AI 後跟它說「幫我設定生圖」，
+     它會在瀏覽器開一個小表單讓你貼金鑰（不用終端機，金鑰不經過對話）。自己動手的話：
+       bash ~/.config/art-kit/setup --keyform cloudflare     （瀏覽器表單）
+       bash ~/.config/art-kit/setup                          （文字版設定精靈；輸入錯了可以重來）
   3. 想讓 AI 看到設計任務就自動用這些 skill：把 RULES-snippet.md 的內容貼進你的 AI 工具的全域指示檔。
   4. 隨時可以檢查一切是否正常：bash install.sh --check（或加 --live 真的生一張小圖）。
   5. 更新：已設定自動更新的話不用做任何事；手動更新：bash ~/.agents/skills/art-director/scripts/update.sh

@@ -4,7 +4,7 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "1.0.3"
+  version: "1.1.0"
   status: 1.0 版（已知限制見 README）
   contact: benny940718@gmail.com
 ---
@@ -32,7 +32,7 @@ metadata:
 1. `python3 "$A/profile.py" scan`：掃描電腦已安裝的 AI 軟體（Antigravity、Claude、ChatGPT/Codex、Gemini、Chrome 等）、工具、skill、金鑰有無、顯卡（距上次超過 7 天就重掃）。
 2. 如實回報**你自己**這個宿主的內建能力：看自己的工具清單，不要憑印象；不確定就標 `unknown`，經使用者同意後用一次小呼叫實測。`python3 "$A/profile.py" agent set --host <antigravity|claude-code|codex|gemini-cli|cursor|other> image_generation=… vision=… video_generation=… canva_connector=…`
 3. `python3 "$A/profile.py" plan --type website|deck|video|poster|brand|generic --host <宿主>`：依本機全部可用資源編排**多模型分工 Pipeline**（探索草稿、主視覺定稿、備援鏈、局部改圖、跨廠家審稿、精確排版、後製），不單獨依賴單一廠家；結果自動存進成長區。
-4. **等你決定的整合項目**：`scan` 輸出（或 `python3 "$A/setup.py" --pending`）若列出 ★ 等你決定的項目（新偵測到的軟體、改版後新增的整合項目、之前選「稍後」已到期、選了納入但沒完成），**一次向使用者列出清單**（用途、來源、大小與費用），讓他逐項選：納入、略過、稍後。把答案記下來：`python3 "$A/setup.py" --decide id=include|decline|later,…`；要納入而且需要下載或整合的，**經使用者同意後**才執行 `python3 "$A/setup.py" --install <id> --yes`。**每項只問一次**，沒回答的記成 `later`（14 天後才會再問），不要反覆追問。需要金鑰或帳號登入的，請使用者自己在**真正的終端機**執行 `bash ~/.config/art-kit/setup` 輸入（不要把金鑰貼進對話）；輸入錯了那個精靈會讓他重來，**不必回頭問你**。Antigravity 與 Gemini CLI 的安裝指令由使用者看過內容後自己執行，不要替他用 `curl | bash` 執行。細節見 `references/pipeline.md`。
+4. **等你決定的整合項目**：`scan` 輸出（或 `python3 "$A/setup.py" --pending`）若列出 ★ 等你決定的項目（新偵測到的軟體、改版後新增的整合項目、之前選「稍後」已到期、選了納入但沒完成），**一次向使用者列出清單**（用途、來源、大小與費用），讓他逐項選：納入、略過、稍後。把答案記下來：`python3 "$A/setup.py" --decide id=include|decline|later,…`；要納入而且需要下載或整合的，**經使用者同意後**才執行 `python3 "$A/setup.py" --install <id> --yes`。**每項只問一次**，沒回答的記成 `later`（14 天後才會再問），不要反覆追問。需要金鑰的（Cloudflare、OpenAI、Gemini），執行 `bash ~/.config/art-kit/setup --keyform cloudflare|openai|gemini`：會在**瀏覽器開一個本機小表單**讓使用者貼上並驗證（不用開終端機、金鑰不經過對話）；使用者說送出後，用 `--keyform status` 查結果（state 為 saved 才算成功）。輸入錯了表單會說明並讓他直接重填，**不必回頭問你**。使用者想用文字版精靈，才請他在終端機執行 `bash ~/.config/art-kit/setup`。Antigravity 與 Gemini CLI 的安裝指令由使用者看過內容後自己執行，不要替他用 `curl | bash` 執行。細節見 `references/pipeline.md`。
 
 **2. 圖片清單**：先把整個成品需要的每一張圖列出來，再動手。每張寫：編號｜用途與位置｜製作路線｜模型｜尺寸｜後製步驟｜驗收標準。大專案把清單給使用者看一次；小任務放在心裡就好。先想「這張圖要幫頁面說什麼」，再想畫什麼。
 
@@ -89,7 +89,7 @@ metadata:
 
 ## 設定與工具
 
-**生圖資源全部選填**：宿主自帶生圖或已有其他金鑰就不需要 Cloudflare。以下是 Cloudflare（選填）的設定。輸入金鑰或憑證時若貼錯，不用問 AI：直接執行 `bash ~/.config/art-kit/setup` 回到設定精靈，會告訴你哪裡不對並讓你重來。憑證在 `~/.config/cloudflare-ai/account-id` 與 `api-token`（權限 600）。不要顯示、不要寫進專案檔或對話。重新設定：Cloudflare 後台 AI → Workers AI → Use REST API，取得 Account ID 並建立 Workers AI API Token（Read＋Edit），在真正的終端機輸入（密碼欄位用 `read -s`，貼上時不會顯示）。聊天視窗的 `!` 模式收不到鍵盤輸入；從那裡執行 `setup-cloudflare.sh` 時，腳本會自動開一個新的終端機視窗。
+**生圖資源全部選填**：宿主自帶生圖或已有其他金鑰就不需要 Cloudflare。以下是 Cloudflare（選填）的設定。輸入金鑰或憑證時若貼錯，不用問 AI：表單會告訴你哪裡不對並讓你直接重填；要重開表單，請 AI 執行 `bash ~/.config/art-kit/setup --keyform cloudflare`（文字版精靈：`bash ~/.config/art-kit/setup`）。憑證在 `~/.config/cloudflare-ai/account-id` 與 `api-token`（權限 600）。不要顯示、不要寫進專案檔或對話。重新設定：Cloudflare 後台 AI → Workers AI → Use REST API，取得 Account ID 並建立 Workers AI API Token（Read＋Edit），用上面的瀏覽器表單輸入（或在真正的終端機用 `setup-cloudflare.sh`，貼上時不會顯示）。聊天視窗的 `!` 模式收不到鍵盤輸入；從那裡執行 `setup-cloudflare.sh` 時，腳本會自動開一個新的終端機視窗。
 
 ```bash
 # 本 skill 的 scripts 位置依 AI 工具而異（Claude Code 用 ~/.claude/skills，Antigravity 用 ~/.gemini/config/skills，其他用 ~/.agents/skills），先找到它：
@@ -120,5 +120,5 @@ python3 $A/openverse.py search --type audio --q "ambient"                 # 找�
 
 ## 作者與授權
 
-作者：Benny Lin。目前為 1.0.3 版。
+作者：Benny Lin。目前為 1.1.0 版。
 授權：僅限個人使用，不得複製或轉散布。遇到問題請聯絡 benny940718@gmail.com。

@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.0.3。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.1.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -24,27 +24,68 @@
 請幫我安裝這個 skill 包：https://github.com/shirowhitee/art-director-kit
 ```
 
-AI 會讀這份說明，問你幾個問題（要裝哪些延伸、要不要自動更新），再替你安裝。**金鑰（API key）不用也不要貼給 AI**，需要輸入時會自動彈出一個終端機視窗讓你自己輸入。
+AI 會在對話裡跳出**選擇題**問你要裝哪些、要不要自動更新，然後替你安裝。**全程不用打開終端機。** 最後如果你要設定免費生圖，API 金鑰會在**瀏覽器開一個小表單**讓你貼（只在你這台電腦上運作，金鑰不會經過 AI 的對話）。
 
 <details>
 <summary><b>給 AI 助理的安裝指示</b>（使用者只貼了這個網址時，照這段做；使用者自己不用讀）</summary>
 
-使用者要你安裝這個 skill 包。請依序做，每一步動手前用一句話告訴使用者你要做什麼：
+使用者要你安裝這個 skill 包。使用者可能完全不熟悉終端機，所以：**所有選擇都在對話裡用選擇題問**，**不要叫使用者自己開終端機或打指令**。每一步動手前用一句話告訴使用者你要做什麼。
 
-1. **下載**：`git clone https://github.com/shirowhitee/art-director-kit.git`，進入資料夾。先讀 `install.sh` 檔頭的說明，沒讀過的腳本不要執行。
-2. **先問使用者三件事，等回答再繼續**：
-   - 要裝哪些延伸？執行 `bash install.sh --list` 列出組別（art 預設已含；ppt 簡報、web 網站設計、motion 動態設計、video 影片、diagrams 圖表、game 遊戲、misc 其他），用白話請使用者選。
-   - 自動更新要哪一種：`all`＝本包與第三方 skill 都自動更新（等於信任第三方作者的每次更新）、`kit`＝只更新本包、`notify`＝只提醒、`off`＝關閉。
-   - 要裝進哪些 AI 工具？預設只裝你自己這一個（`--agents` 填你自己的名稱，例如 `claude-code`、`codex`、`cursor`；輕量安裝只支援這三種，其他工具會需要 Node.js，先告知使用者並取得同意）。
-3. **用不互動方式安裝**（不要開互動選單）：
-   `bash install.sh --yes --with <選的組，逗號分隔> --agents <你的工具> --auto-update <選的>`
-   沒選延伸就用 `--core`。Windows 改在 PowerShell 執行 `.\install.cmd`（同樣的參數；不要直接執行 install.ps1，會被系統的指令碼禁用擋下）。
-4. **檢查**：`bash install.sh --check --quick`，用白話告訴使用者結果。
-5. **金鑰與整合設定**：不要處理、也不要請使用者貼進對話。要設定 Cloudflare 生圖，執行
-   `bash ~/.agents/skills/art-director/scripts/setup-cloudflare.sh`；要設定其他項目（OpenAI、Gemini、Antigravity、去背模型、素材資料夾）執行
-   `bash ~/.config/art-kit/setup`。這兩支在沒有鍵盤輸入的環境會自動開一個新的終端機視窗，請使用者到那個視窗輸入；輸入錯了可以在視窗裡重來。申請 Cloudflare 的步驟見 `TUTORIAL.md` 第 4 節，可以帶使用者一步步做。
-6. **遇到錯誤**：把完整錯誤訊息給使用者看並說明原因；不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。macOS 第一次用 git 若跳出「安裝命令列開發人員工具」視窗，請使用者自己按安裝。
-7. **做完**：告訴使用者之後可以隨時執行 `bash ~/.config/art-kit/setup` 重新開啟設定精靈，並且在要做網站、簡報、影片需要圖時，直接叫 AI 就會自動用 `art-director`。
+**提問方式**：如果你有互動式的選擇題工具（例如 Claude Code 的 `AskUserQuestion`），就用它，一次問完一批；沒有的話，用編號清單在對話裡問，等使用者回覆。選項文字照下面寫，不要自己改成技術名詞。
+
+### 第 0 步：下載與準備（不用問）
+`git clone https://github.com/shirowhitee/art-director-kit.git`，進入資料夾，先讀 `install.sh` 檔頭的說明。沒讀過的腳本不要執行。Windows 請用 `.\install.cmd`（不是 `.\install.ps1`）執行同樣的參數。
+
+### 第 1 批選擇題（一次問完）
+1. **「要加裝哪些功能？」**（可複選，全不選＝只裝核心的美術與品牌）
+   - 簡報（ppt）：做 PowerPoint 簡報
+   - 網站設計（web）：網頁設計、審查、動畫效能、SEO
+   - 圖表（diagrams）：架構圖、流程圖
+   - 其他（misc）：框架與雜項工具
+2. **「要加裝哪些動態與影片功能？」**（可複選，不選＝不裝）
+   - 動態設計（motion）：動畫的時長與緩動原則
+   - 影片（video）：Remotion 影片、剪輯、用程式做短片
+   - 遊戲（game）：遊戲美術、介面、關卡等
+3. **「要開啟自動更新嗎？」**（單選，建議第一個）
+   - 只更新本包（kit，建議）：有新版時自動更新這個 skill 包，你的筆記會保留
+   - 全部自動更新（all）：連第三方作者的 skill 也自動更新，等於信任他們每次的更新
+   - 只提醒我（notify）：有新版只告知，由你決定
+   - 不要（off）
+4. **「要下載去背模型嗎？」**（單選）
+   - 不用（預設）
+   - 要，約 168 MB（做去背、摳圖用，會另外裝幾個 Python 套件）
+
+**不用問**：要裝進哪個 AI 工具，預設只裝你自己（`--agents` 填你自己的名稱：Claude Code→`claude-code`、Codex→`codex`、Cursor→`cursor`）。輕量安裝只支援這三種；使用者說要裝進其他工具，才說明那需要 Node.js 並取得同意再加 `--npx`。
+
+### 第 2 步：安裝
+用不互動方式（不要開互動選單），把選擇換成參數：
+`bash install.sh --yes --with <選的組，逗號分隔> --agents <你的工具> --auto-update <kit|all|notify|off> [--with-rmbg]`
+全不選延伸就用 `--core`。範例：選簡報與影片、只更新本包、不要去背：
+`bash install.sh --yes --with ppt,video --agents claude-code --auto-update kit`
+裝完執行 `bash install.sh --check --quick`，用白話告訴使用者結果。
+
+### 第 2 批選擇題：要不要現在設定生圖
+**「要現在設定生圖嗎？」**（可複選，不選＝之後再說）
+- Cloudflare 免費生圖：不用信用卡，每天有免費額度（建議，約 5 分鐘）
+- OpenAI 生圖：需要有 OpenAI API 金鑰，API 另外計費
+- Gemini 生圖：需要有 Gemini API 金鑰，圖像生成需付費方案
+
+使用者選了哪些，就對每一個執行（只能一個一個來）：
+`bash ~/.config/art-kit/setup --keyform cloudflare`（或 `openai`、`gemini`）
+這會在瀏覽器開一個小表單並立刻回來，表單裡有申請與取得金鑰的步驟，使用者貼上後按「送出並驗證」。**你不要處理、也不要請使用者把金鑰貼進對話。** 若沒有自動開啟瀏覽器，指令輸出會有網址，轉給使用者貼到瀏覽器。
+
+接著問一題單選：**「表單送出了嗎？」** — 已送出／遇到問題，需要幫忙／先跳過。選「已送出」就執行 `bash ~/.config/art-kit/setup --keyform status`，看到 `"state": "saved"` 才算成功，再用白話確認；`waiting` 表示表單還開著（可能驗證失敗讓使用者重填）。選「遇到問題」就請使用者說明畫面上的訊息，表單裡的錯誤訊息會說明原因，輸入錯了可以直接重填。
+
+### 其他整合項目（選填）
+先執行 `bash ~/.config/art-kit/setup --check --json` 看有哪些整合項目（Antigravity、素材資料夾、去背模型等），把有意義的列成選擇題問使用者，用 `--decide id=include|decline|later` 記錄決定、用 `--install id --yes` 執行；不要替使用者決定。
+
+### 遇到錯誤與界線
+- 把完整錯誤訊息用白話解釋給使用者；不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。
+- macOS 第一次用 git 若跳出「安裝命令列開發人員工具」視窗，請使用者自己按安裝，裝好再繼續。
+- 終端機只是備案：使用者自己想用，可以執行 `bash ~/.config/art-kit/setup` 開啟文字版精靈。
+
+### 做完
+告訴使用者：之後要做網站、簡報、影片需要圖時，直接跟 AI 說就會自動使用 `art-director`；想重新設定金鑰或整合項目，跟 AI 說一聲即可。
 
 </details>
 

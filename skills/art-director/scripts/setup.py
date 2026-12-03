@@ -425,6 +425,20 @@ def install_gemini_api(interactive: bool) -> bool:
     return ok
 
 
+KEYFORM_PY = Path(__file__).resolve().parent / "keyform.py"
+
+
+def keyform_launch(provider: str, wait: bool = False) -> bool:
+    """用瀏覽器小表單輸入金鑰（不用終端機，金鑰不經過 AI 對話）。預設背景啟動後立刻回來，結果用 keyform.py --status 查。"""
+    if not KEYFORM_PY.is_file():
+        print("找不到 keyform.py，請重新安裝共享包。")
+        return False
+    if provider == "status":
+        return subprocess.run([sys.executable, str(KEYFORM_PY), "--status"]).returncode == 0
+    cmd = [sys.executable, str(KEYFORM_PY), provider] + ([] if wait else ["--detach"])
+    return subprocess.run(cmd).returncode == 0
+
+
 def install_openai(interactive: bool) -> bool:
     key_file = Path.home() / ".config" / "openai" / "api-key"
     if key_file.is_file() or os.environ.get("OPENAI_API_KEY"):
@@ -433,14 +447,17 @@ def install_openai(interactive: bool) -> bool:
     if interactive and is_tty():
         return secret_flow("OpenAI API 金鑰", validate_openai, lambda k: (write_secret(key_file, k + "\n"), print(f"✓ 已安全寫入 {key_file}（權限 600）")),
                            "到 OpenAI 平台建立 API 金鑰（需先設定計費）後貼上。")
-    print(f"請在終端機執行 {SETUP_HINT}，選擇 OpenAI 項目後貼上金鑰（不要把金鑰貼進對話）。")
-    return False
+    print("沒有可以打字的終端機，改用瀏覽器表單輸入 OpenAI 金鑰（金鑰不會經過對話）：")
+    return keyform_launch("openai")
 
 
 def install_cloudflare(interactive: bool) -> bool:
     if has_file("~/.config/cloudflare-ai/account-id") and has_file("~/.config/cloudflare-ai/api-token"):
         print("✓ Cloudflare Workers AI 憑證已存在。")
         return True
+    if not (interactive and is_tty()):
+        print("沒有可以打字的終端機，改用瀏覽器表單輸入 Cloudflare 憑證（金鑰不會經過對話）：")
+        return keyform_launch("cloudflare")
     if CF_SCRIPT.is_file():
         subprocess.run(["bash", str(CF_SCRIPT)])      # 這支腳本有完整的引導、格式檢查、連線驗證，輸入錯了可以重來
         return has_file("~/.config/cloudflare-ai/account-id") and has_file("~/.config/cloudflare-ai/api-token")
@@ -660,6 +677,8 @@ def main() -> int:
     ap.add_argument("--pending", action="store_true"); ap.add_argument("--brief", action="store_true")
     ap.add_argument("--decide"); ap.add_argument("--install")
     ap.add_argument("--assets-path"); ap.add_argument("--assets-create", action="store_true"); ap.add_argument("--assets-disable", action="store_true")
+    ap.add_argument("--keyform", choices=["cloudflare", "openai", "gemini", "status"], help="用瀏覽器表單輸入金鑰（不用終端機）；status＝查最近一次表單的結果")
+    ap.add_argument("--wait", action="store_true", help="搭配 --keyform：等使用者送出才回來（預設背景啟動）")
     ap.add_argument("--write-launcher", action="store_true"); ap.add_argument("--yes", "-y", action="store_true")
     args = ap.parse_args()
 
@@ -667,6 +686,8 @@ def main() -> int:
     if args.write_launcher:
         print(f"已建立入口：{SETUP_HINT}")
         return 0
+    if args.keyform:
+        return 0 if keyform_launch(args.keyform, args.wait) else 1
     sw = detect_software(); assets_cfg = detect_assets_config(); catalog = build_catalog(sw, assets_cfg); d = load_decisions()
     pend = compute_pending(catalog, d)
 
