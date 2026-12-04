@@ -53,9 +53,30 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 [hidden]{display:none!important}
 @media(max-width:860px){.layout{grid-template-columns:1fr}aside{position:sticky;top:auto;bottom:0;margin:0;order:2}aside{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}aside ul,aside .bar,aside p,aside>.mut{display:none}aside .big{font-size:22px;flex:1}aside .p{width:auto;padding:8px 18px}}
 .prov{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:10px}.prov h3{margin:0;font-size:17px}.prov ol{padding-left:20px;margin:8px 0}.prov li{margin:6px 0}.prov .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.prov[data-choice=include]{border-color:var(--acc)}
+.block{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px}.block h2{margin:0 0 4px}.block ul{padding-left:20px;margin:6px 0 10px}select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}input:disabled{opacity:.6}
+#home .hwrap{max-width:760px;margin:0 auto;padding:32px 20px 48px}
+#home h1{font-size:34px;line-height:1.2;letter-spacing:.02em;margin:0}#home h2{font-size:19px;margin:0}
+#home .top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+#home .sheet{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px}
+#home .head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#htiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0;overflow:hidden;text-align:left;cursor:pointer;transition:transform .15s}
+.tile:hover{transform:translateY(-3px)}
+.tile .paint{display:block;height:44px;position:relative;background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.tile .paint i{position:absolute;left:0;right:0;bottom:0;background:var(--c)}
+.tile .label{display:block;padding:8px 10px 9px;border-top:1px solid var(--line)}
+.tile b{display:block;font-size:15px}.tile small{font:13px ui-monospace,Menlo,monospace;color:var(--mut)}
+#hprov{list-style:none;margin:0;padding:0}#hprov li{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+#hprov b{width:110px;flex:none}
+.state{display:flex;gap:8px;align-items:center;color:var(--mut)}
+.state::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--mut);flex:none}
+.state.on{color:var(--ok)}.state.on::before{background:var(--ok);border-color:var(--ok)}
+#home .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 4px 0}
+@media(max-width:480px){#htiles{grid-template-columns:repeat(2,minmax(0,1fr))}#hprov b{width:96px}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
 </style></head><body>
 <section id="pick">
-<header><h1>美術 Skill 安裝</h1><p class="mut">勾選要給 AI 用的能力，然後按<span style="white-space:nowrap">「開始安裝」</span>。<wbr>之後可以再打開這一頁加裝。</p></header>
+<header><button class="s" id="tohome" hidden>← 回首頁</button><h1>美術 Skill 安裝</h1><p class="mut">勾選要給 AI 用的能力，然後按<span style="white-space:nowrap">「開始安裝」</span>。<wbr>之後可以再打開這一頁加裝。</p></header>
 <main class="layout"><div>
 <h2>1. 要哪些能力</h2>
 <p class="mut">Skill 是給 AI 看的做事方法。每一組可以整組勾選，也可以展開挑單一項目。</p>
@@ -64,6 +85,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <h2>2. 裝給哪些 AI 工具</h2>
 <p class="mut">列出在這台電腦偵測到的工具。</p>
 <div class="opts" id="agents"></div>
+<p class="mut" id="agentnote" hidden>勾新的工具時，已裝的 skill 也會一起裝給它。</p>
 <h2>3. 之後怎麼更新</h2>
 <div class="opts">
 <label class="opt"><input type="radio" name="up" value="kit" checked><div><b>只自動更新本包（建議）</b><small>你的筆記會保留</small></div></label>
@@ -82,6 +104,23 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <button class="s" id="golink" style="width:100%">只設定生圖串接（不安裝）</button>
 <p class="mut" style="font-size:13px;margin-top:10px">缺少的 Python 套件（Pillow、numpy 等）會一併安裝。只供個人使用；其他作者的 skill 從各自的 GitHub 下載。</p>
 </aside></main></section>
+
+<section id="home" hidden><div class="hwrap">
+<div class="top"><h1>美術 Skill</h1><p class="mut" id="hver"></p></div>
+<div class="sheet">
+<div class="head"><div><h2>Skill 安裝</h2><p class="mut" id="hmore"></p></div><button class="p" id="hadd">加裝 skill</button></div>
+<div id="htiles"></div>
+<p class="mut" style="margin-top:12px">另有美術總監流程（本包自帶，已安裝）。</p>
+</div>
+<div class="sheet">
+<div class="head"><div><h2>設定 API／串接生圖</h2><p class="mut">要讓 AI 生圖才需要。</p></div><button class="s" id="hlink">設定或串接</button></div>
+<ul id="hprov"><li>偵測中…</li></ul>
+</div>
+<div class="foot">
+<label class="mut">自動更新　<select id="hupdate"><option value="" disabled>尚未設定</option><option value="kit">只自動更新本包</option><option value="all">全部自動更新（含其他作者的 skill）</option><option value="notify">只提醒我</option><option value="off">不更新</option></select> <span id="hmsg" role="status"></span></label>
+<button class="s" id="hquit">結束安裝頁</button>
+</div>
+</div></section>
 
 <section id="run" hidden><div class="panel">
 <h1>安裝中</h1><p class="mut">請不要關掉這個分頁和終端機視窗。項目多的時候要幾分鐘。</p>
@@ -102,7 +141,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <p><b>先把 AI 工具完全關掉再打開</b>，新的能力才會出現。然後直接用平常說話的方式交代工作，例如：</p>
 <div id="says"></div>
 <div id="slot-done"><div id="linkbox">
-<h2>最後一步：要串接生圖模型嗎？</h2>
+<h2 id="linktitle">最後一步：要串接生圖模型嗎？</h2>
 <p class="mut">想讓 AI 幫你生圖才需要，可以全部先不要。偵測只看電腦上有沒有那個程式或檔案，不讀內容。</p>
 <div id="prov"></div>
 <p style="margin-top:10px"><button class="s" id="rescan">重新偵測</button></p>
@@ -112,7 +151,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <p class="mut">在終端機貼這行，會再打開這一頁：</p>
 <pre id="reopen"></pre>
 <details style="padding:0"><summary>看完整安裝紀錄</summary><pre id="full"></pre></details>
-<p style="margin-top:18px"><button class="s" id="back">回到清單加裝</button> <button class="s" id="quit">結束安裝頁</button></p>
+<p style="margin-top:18px"><button class="s" id="back">回首頁</button> <button class="s" id="quit">結束安裝頁</button></p>
 </div></section>
 <script>
 const BOOT=/*DATA*/null;
@@ -120,14 +159,18 @@ const DATA=BOOT.skills;
 const G=[["art","美術與品牌","LOGO、插圖、海報","#e0457b"],["ppt","簡報","做 PowerPoint 檔","#e8762c"],["web","網站設計","網頁介面、審查、搜尋引擎優化（SEO）","#2f6fdb"],["motion","動態設計","動畫的節奏與轉場原則","#8a53d6"],["video","影片","用程式做影片、剪輯、字幕","#c4332f"],["diagrams","圖表","流程圖、系統架構圖","#12897e"],["game","遊戲美術","像素圖、遊戲介面與手感","#5a8f22"],["misc","其他設計","資訊圖表、手機 App 介面","#7a6a55"]];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 $("#groups").innerHTML=G.map(([g,name,desc,c])=>{const it=DATA.filter(d=>d.g===g);return `<div class="group" style="--c:${c}"><div class="chip"></div><div><div class="ghead"><label><input type="checkbox" data-group="${g}"><div><strong>${name}</strong><div class="mut">${desc}</div></div></label><span class="count" data-count="${g}"></span></div><details><summary>看這組的 ${it.length} 個項目</summary>${it.map(d=>`<label class="sk"><input type="checkbox" data-g="${g}" data-core="${d.tier==="core"}" value="${d.id}" ${d.tier==="core"?"checked":""}><div><code>${d.id}</code>${d.have?' <small class="ok">已安裝</small>':""}<span>${d.d}</span></div></label>`).join("")}</details></div></div>`}).join("");
-function sync(){let total=1,li=[`<li><span>美術總監流程（一定安裝）</span><span>1</span></li>`],bar=[];
- for(const [g,name,,c] of G){const b=$$(`input[data-g="${g}"]`),on=b.filter(x=>x.checked).length,h=$(`input[data-group="${g}"]`);
-  h.checked=on===b.length;h.indeterminate=on>0&&on<b.length;$(`[data-count="${g}"]`).textContent=`${on} / ${b.length}`;
-  if(on){total+=on;li.push(`<li><span>${name}</span><span>${on}</span></li>`);bar.push(`<i style="--c:${c};flex:${on}"></i>`)}}
+const newAgent=()=>$$("input.agent").some(x=>x.checked&&!x.defaultChecked);
+if(BOOT.returning)$$("input[data-g]").forEach(x=>{const have=DATA.find(s=>s.id===x.value).have;x.checked=have;x.disabled=have});
+function sync(){const ret=BOOT.returning;let total=ret?0:1,bar=[],li=[ret?`<li><span>美術總監流程</span><span>更新</span></li>`:`<li><span>美術總監流程（一定安裝）</span><span>1</span></li>`];
+ for(const [g,name,,c] of G){const b=$$(`input[data-g="${g}"]`),on=b.filter(x=>x.checked).length,add=b.filter(x=>x.checked&&!x.disabled).length,h=$(`input[data-group="${g}"]`);
+  h.checked=on===b.length;h.indeterminate=on>0&&on<b.length;h.disabled=b.every(x=>x.disabled);$(`[data-count="${g}"]`).textContent=`${on} / ${b.length}`;
+  if(add){total+=add;li.push(`<li><span>${name}</span><span>${add}</span></li>`);bar.push(`<i style="--c:${c};flex:${add}"></i>`)}}
  if($("#rmbg").checked)li.push(`<li><span>去背模型</span><span>168 MB</span></li>`);
+ $(".big").previousElementSibling.textContent=ret?"這次新增":"這次會安裝";
+ $("#start").textContent=!ret||total||$("#rmbg").checked?"開始安裝":newAgent()?"裝給新選的工具":"沒有新增項目，只更新本包";
  $("#n").textContent=total;$("#sum").innerHTML=li.join("");$("#bar").innerHTML=bar.join("")}
-document.addEventListener("change",e=>{const g=e.target.dataset.group;if(g)$$(`input[data-g="${g}"]`).forEach(x=>x.checked=e.target.checked);sync()});
-$$("[data-preset]").forEach(b=>b.onclick=()=>{$$("input[data-g]").forEach(x=>x.checked=b.dataset.preset==="all"||x.dataset.core==="true");sync()});
+document.addEventListener("change",e=>{const g=e.target.dataset.group;if(g)$$(`input[data-g="${g}"]`).filter(x=>!x.disabled).forEach(x=>x.checked=e.target.checked);sync()});
+$$("[data-preset]").forEach(b=>b.onclick=()=>{$$("input[data-g]").filter(x=>!x.disabled).forEach(x=>x.checked=b.dataset.preset==="all"||x.dataset.core==="true");sync()});
 const TOKEN=new URLSearchParams(location.search).get("t");
 const api=(path,body)=>fetch(`${path}?t=${encodeURIComponent(TOKEN)}`,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -138,7 +181,7 @@ $(`input[name=up][value="${BOOT.update}"]`).checked=true;
 $("#reopen").textContent=BOOT.reopen;
 const LABEL={ok:["完成","ok"],had:["原本就有","ok"],now:["下載中…","mut"],wait:["等待中","mut"],fail:["沒成功","bad"]};
 let last=null,timer=null;
-function show(s){["pick","run","done","link"].forEach(i=>$("#"+i).hidden=i!==s);scrollTo(0,0)}
+function show(s){["home","pick","run","done","link"].forEach(i=>$("#"+i).hidden=i!==s);scrollTo(0,0)}
 const rows=items=>items.map(([n,s])=>`<li><span>${esc(n)}</span><span class="${LABEL[s][1]}">${LABEL[s][0]}</span></li>`).join("");
 async function start(skills){
  $("#err").textContent="";
@@ -165,11 +208,12 @@ function finish(j){
  const ex=[["art","幫我做一個活動用的 LOGO，給我三個方向"],["ppt","把這份會議紀錄做成 8 頁簡報"],["web","幫我做一個產品介紹網頁"],["video","做一支 30 秒的產品宣傳短片"],["diagrams","把這個系統的架構畫成圖"],["game","幫我畫一組像素風角色"],["motion","幫這個頁面設計進場動畫"]].filter(x=>has(x[0])).slice(0,3);
  if(!ex.length)ex.push(["","幫我規劃這份文件需要哪些圖"]);
  $("#says").innerHTML=ex.map(x=>`<div class="say"><span>${x[1]}</span><button class="s">複製</button></div>`).join("");
+ $("#linktitle").textContent="最後一步：要串接生圖模型嗎？";
  $("#slot-done").appendChild($("#linkbox"));
  show("done");scan()}
-$("#start").onclick=()=>start($$("input[data-g]:checked").map(x=>x.value));
+$("#start").onclick=()=>start($$("input[data-g]:checked").filter(x=>!x.disabled||newAgent()).map(x=>x.value));
 $("#retry").onclick=()=>start(Object.entries(last.items).filter(x=>x[1]==="fail"&&x[0]!=="art-director").map(x=>x[0]));
-$("#back").onclick=()=>location.reload();
+$("#back").onclick=async()=>{try{await api("/reset",{})}catch(e){}location.reload()};
 $("#quit").onclick=async()=>{try{await api("/quit",{})}catch(e){}document.body.innerHTML='<div class="panel"><h1>安裝頁已關閉</h1><p>可以關掉這個分頁了。</p></div>'};
 const choice={};
 const buttons=id=>`<div class="acts"><button class="${choice[id]==="include"?"p":"s"}" data-link="${id}" data-v="include">要串接</button><button class="s" data-link="${id}" data-v="decline">${choice[id]==="decline"?"✓ 先不要":"先不要"}</button></div>`;
@@ -185,7 +229,7 @@ const CARDS=[
 let found=null;
 function drawProviders(){
  $("#prov").innerHTML=CARDS.map(([id,name,desc,status,seen])=>{const p=found[id];
-  const card=`<div class="prov" data-choice="${choice[id]||""}"><h3>${name}</h3><p class="mut">${desc}</p><p><small>${status(p)||"沒偵測到"}</small></p>${buttons(id)}${choice[id]==="include"?GUIDE[id](p):""}</div>`;
+  const card=`<div class="prov" data-choice="${choice[id]||""}"><h3>${name}</h3><p class="mut">${desc}</p><p><small>${status(p)||"沒偵測到"}</small></p>${p.key?formBtn(id,"重新填金鑰"):buttons(id)+(choice[id]==="include"?GUIDE[id](p):"")}</div>`;
   return seen(p)||choice[id]?card:`<details style="padding:0;margin-top:10px"><summary>${name}（沒偵測到，仍要設定請點開）</summary>${card}</details>`}).join("")}
 async function scan(){try{found=await api("/providers");drawProviders()}catch(e){$("#prov").textContent="偵測失敗："+e.message}}
 document.addEventListener("click",async e=>{
@@ -194,9 +238,27 @@ document.addEventListener("click",async e=>{
  const f=e.target.closest("[data-form]");
  if(f){$("#keymsg").textContent="正在開啟金鑰表單…";try{const r=await api("/keyform",{provider:f.dataset.form});$("#keymsg").textContent=r.ok?"金鑰表單已另外開啟。填完回到這裡按「重新偵測」。\n"+r.message:r.message}catch(err){$("#keymsg").textContent="開啟失敗："+err.message}}});
 $("#rescan").onclick=scan;
-$("#golink").onclick=()=>{$("#slot-link").appendChild($("#linkbox"));show("link");scan()};
-$("#backpick").onclick=()=>show("pick");
+$("#golink").onclick=()=>{$("#linktitle").textContent="串接生圖模型";$("#slot-link").appendChild($("#linkbox"));show("link");scan()};
+async function home(){
+ show("home");
+ const have=DATA.filter(d=>d.have).length,left=DATA.length-have,old=BOOT.haveVersion&&BOOT.haveVersion!==BOOT.version;
+ $("#hver").textContent=`版本 ${BOOT.haveVersion||"不明"}`+(old?`，可更新到 ${BOOT.version}（打開清單後按下方按鈕）`:"");
+ $("#hmore").textContent=`已裝 ${have+1} 個`+(left?`，還有 ${left} 個可以加。點色票可以直接看那一組。`:"，清單上的都裝了。");
+ $("#htiles").innerHTML=G.map(([g,name,,c])=>{const it=DATA.filter(d=>d.g===g),on=it.filter(d=>d.have).length;
+  return `<button class="tile" style="--c:${c}" data-tile="${g}" aria-label="${name}，已裝 ${on} 個，共 ${it.length} 個"><span class="paint"><i style="height:${on/it.length*100}%"></i></span><span class="label"><b>${name}</b><small>${on} / ${it.length}</small></span></button>`}).join("");
+ $$("[data-tile]").forEach(t=>t.onclick=()=>{show("pick");const box=$(`input[data-group="${t.dataset.tile}"]`).closest(".group");box.querySelector("details").open=true;box.scrollIntoView({block:"start"})});
+ $("#hupdate").value=BOOT.updateSet?BOOT.update:"";
+ try{const p=await api("/providers"),a=p.antigravity;
+  $("#hprov").innerHTML=[["Antigravity",a.cli?"已找到 agy 指令":a.app?"有應用程式，還沒有 agy 指令":"沒偵測到",a.cli],["OpenAI",p.openai.key?"金鑰已設定":"尚未設定",p.openai.key],["Cloudflare",p.cloudflare.key?"金鑰已設定":"尚未設定",p.cloudflare.key]].map(x=>`<li><b>${x[0]}</b><span class="state ${x[2]?"on":""}">${x[1]}</span></li>`).join("")}
+ catch(e){$("#hprov").innerHTML=`<li>偵測失敗：${esc(e.message)}</li>`}}
+$("#hlink").onclick=()=>$("#golink").onclick();
+$("#hadd").onclick=()=>show("pick");
+$("#tohome").onclick=home;
+$("#hquit").onclick=()=>$("#quit").onclick();
+$("#hupdate").onchange=async e=>{const mode=e.target.value;try{await api("/update",{mode});BOOT.update=mode;BOOT.updateSet=true;$(`input[name=up][value="${mode}"]`).checked=true;$("#hmsg").textContent="已儲存"}catch(err){$("#hmsg").textContent="沒有儲存："+err.message}};
+$("#backpick").onclick=()=>BOOT.returning?home():show("pick");
 document.addEventListener("click",e=>{const b=e.target.closest(".say button");if(b){navigator.clipboard?.writeText(b.previousElementSibling.textContent);b.textContent="已複製"}});
 sync();
+if(BOOT.returning){$("#golink").hidden=true;$("#tohome").hidden=false;$("#backpick").textContent="回首頁";$("#agentnote").hidden=false;home()}
 if(!location.protocol.startsWith("file"))api("/status").then(j=>{if(j.state==="running"){show("run");poll()}else if(j.state==="done")finish(j)}).catch(()=>{});
 </script></body></html>

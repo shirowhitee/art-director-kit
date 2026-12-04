@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.3.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.4.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -28,7 +28,7 @@ git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-
 
 1. 勾選要哪些能力（整組勾，或展開挑單一項目）、裝給哪些 AI 工具、要不要自動更新。
 2. 按「開始安裝」，頁面會顯示進度。
-3. 完成頁告訴你下一步、可以直接複製給 AI 的例句，最後問你要不要串接生圖模型（偵測 Antigravity、ChatGPT／OpenAI、Cloudflare，並給步驟）。已經裝過的人可以按「只設定生圖串接」。注意：ChatGPT 訂閱不能串接，OpenAI 要另外用 API 金鑰付費。
+3. 完成頁告訴你下一步、可以直接複製給 AI 的例句，最後問你要不要串接生圖模型（偵測 Antigravity、ChatGPT／OpenAI、Cloudflare，並給步驟）。裝過的人再次打開會先到首頁，可以直接設定 API／串接、加裝 skill 或改自動更新方式。注意：ChatGPT 訂閱不能串接，OpenAI 要另外用 API 金鑰付費。
 
 - **只下載不會自動安裝**，要執行上面這一行，安裝頁才會出現。
 - 瀏覽器沒有自動打開時，把終端機顯示的 `http://127.0.0.1:…` 網址貼到瀏覽器。

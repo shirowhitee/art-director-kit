@@ -50,6 +50,16 @@ def installed(name: str) -> bool:
     return any((HOME / base / name).exists() for base in (".agents/skills", ".claude/skills"))
 
 
+def installed_version() -> str:
+    for base in (".agents/skills", ".claude/skills"):
+        p = HOME / base / "art-director" / "SKILL.md"
+        if p.is_file():
+            m = re.search(r'^\s*version:\s*"?([0-9][0-9.]*)', p.read_text("utf8", "replace"), re.M)
+            if m:
+                return m.group(1)
+    return ""
+
+
 def page_data() -> dict:
     run = subprocess.run(["bash", str(KIT / "install.sh"), "--detect-agents"], capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL)
     agents, node = [], False
@@ -61,12 +71,12 @@ def page_data() -> dict:
             agents.append({"id": parts[0], "name": parts[1], "kind": parts[2], "found": True})
     if not agents:
         agents.append({"id": "claude-code", "name": "Claude Code", "kind": "light", "found": False})
-    update = "kit"
+    update, update_set = "kit", False
     cfg = HOME / ".config" / "art-kit" / "config"
     if cfg.is_file():
         m = re.search(r"^AUTO=(\w+)", cfg.read_text("utf8", "replace"), re.M)
         if m and m.group(1) in UPDATE_MODES:
-            update = m.group(1)
+            update, update_set = m.group(1), True
     skills = manifest()
     for s in skills:
         s["have"] = installed(s["id"])
@@ -75,7 +85,9 @@ def page_data() -> dict:
         kit = "~" + kit[len(str(HOME)):]
     else:
         kit = "'" + kit.replace("'", "'\\''") + "'"
-    return {"skills": skills, "agents": agents, "node": node, "update": update, "reopen": f"bash {kit}/install.sh --web"}
+    return {"skills": skills, "agents": agents, "node": node, "update": update, "reopen": f"bash {kit}/install.sh --web",
+            "returning": installed("art-director"), "updateSet": update_set,
+            "haveVersion": installed_version(), "version": (KIT / "VERSION").read_text("utf8").strip()}
 
 
 class Job:
@@ -94,6 +106,13 @@ class Job:
     def snapshot(self) -> dict:
         with self.lock:
             return {"state": self.state, "items": dict(self.items), "stage": self.stage, "log": self.log[-400:], "notes": list(self.notes), "code": self.code}
+
+    def reset(self) -> bool:
+        with self.lock:
+            if self.state == "running":
+                return False
+            self.state, self.items, self.log, self.notes, self.code = "idle", {}, [], [], None
+            return True
 
     def start(self, skills: list, agents: list, update: str, rmbg: bool) -> bool:
         with self.lock:
@@ -291,6 +310,22 @@ def serve(open_browser: bool) -> int:
                     return
                 r = run_script([str(SCRIPTS / "setup.py"), "--decide", f"{item}={decision}"])
                 self._json({"ok": r.returncode == 0})
+            elif path == "/update":
+                mode = body.get("mode")
+                script = next((p for p in (HOME / b / "art-director" / "scripts" / "update.sh" for b in (".agents/skills", ".claude/skills")) if p.is_file()), None)
+                if mode not in UPDATE_MODES or script is None:
+                    self._json({"error": "更新方式不正確，或還沒安裝本包"}, 400)
+                    return
+                r = subprocess.run(["bash", str(script), "--config", mode], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+                if r.returncode == 0:
+                    self._json({"ok": True})
+                else:
+                    self._json({"error": "設定沒有寫入"}, 500)
+            elif path == "/reset":
+                if not job.reset():
+                    self._json({"error": "還在安裝中"}, 409)
+                else:
+                    self._json({"ok": True})
             elif path == "/quit":
                 if job.snapshot()["state"] == "running":
                     self._json({"error": "還在安裝中"}, 409)
