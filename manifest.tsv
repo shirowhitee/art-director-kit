@@ -8,12 +8,12 @@ opt	web	frontend-design	frontend-design	anthropics/skills	-	做出有辨識度�
 opt	web	ui-ux-pro-max	ui-ux-pro-max	nextlevelbuilder/ui-ux-pro-max-skill	-	UI/UX 資料庫：風格、配色、字體組合、UX 準則
 opt	web	impeccable	impeccable	pbakaus/impeccable	-	設計、審查、潤飾、動畫、可及性與文案的整修流程
 opt	web	web-design-guidelines	web-design-guidelines	vercel-labs/agent-skills	-	依 Web 介面準則審查現有 UI
-opt	web	baseline-ui	baseline-ui	ibelick/ui-skills	-	快速拋光間距、層級、字體等小問題
-opt	web	improve-ui	improve-ui	ibelick/ui-skills	-	審計既有介面並寫成改善計畫
-opt	web	create-design-md	create-design-md	ibelick/ui-skills	-	從現有網站或專案反推 DESIGN.md 設計系統
-opt	web	fixing-accessibility	fixing-accessibility	ibelick/ui-skills	-	審查並修正無障礙問題
-opt	web	fixing-metadata	fixing-metadata	ibelick/ui-skills	-	審查並修正 meta、Open Graph、SEO 標籤
-opt	web	fixing-motion-performance	fixing-motion-performance	ibelick/ui-skills	-	審查並修正動畫卡頓
+opt	web	baseline-ui	baseline-ui	ibelick/skills	-	快速拋光間距、層級、字體等小問題
+opt	web	improve-ui	improve-ui	ibelick/skills	-	審計既有介面並寫成改善計畫
+opt	web	create-design-md	create-design-md	ibelick/skills	-	從現有網站或專案反推 DESIGN.md 設計系統
+opt	web	fixing-accessibility	fixing-accessibility	ibelick/skills	-	審查並修正無障礙問題
+opt	web	fixing-metadata	fixing-metadata	ibelick/skills	-	審查並修正 meta、Open Graph、SEO 標籤
+opt	web	fixing-motion-performance	fixing-motion-performance	ibelick/skills	-	審查並修正動畫卡頓
 opt	web	shadcn	shadcn	shadcn-ui/ui	-	shadcn/ui 元件的使用與設定
 opt	web	vercel-react-best-practices	vercel-react-best-practices	vercel-labs/agent-skills	-	React／Next.js 效能最佳實務
 opt	web	seo-audit	seo-audit	coreyhaines31/marketingskills	-	SEO 稽核與 Core Web Vitals 檢查

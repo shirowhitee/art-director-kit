@@ -73,7 +73,7 @@ echo; echo "=== Cloudflare 生圖憑證 ==="
 CF="$HOME/.config/cloudflare-ai"
 if [ -f "$CF/account-id" ] && [ -f "$CF/api-token" ]; then
   perm="$(stat -f '%Lp' "$CF/api-token" 2>/dev/null || stat -c '%a' "$CF/api-token" 2>/dev/null)"
-  if [ "$perm" = "600" ] || [ -z "$perm" ]; then ok "憑證檔存在，權限正確"; else warn "憑證檔權限是 $perm，建議 chmod 600 $CF/api-token"; fi
+  if [ "$perm" = "600" ] || [ -z "$perm" ]; then ok "憑證檔存在，權限正確"; else warn "憑證檔權限是 ${perm}，建議 chmod 600 $CF/api-token"; fi
   if [ "$QUICK" = 1 ]; then warn "（--quick）略過連線驗證"
   elif [ -n "$PY" ] && [ -n "$AD" ]; then
     OUT="$("$PY" "$AD/scripts/gen.py" --list-models 2>&1)"; RC=$?
@@ -116,6 +116,6 @@ if [ -f "$HERE/update.sh" ]; then
   esac
 else warn "找不到 update.sh（舊版安裝）→ 重新執行共享包的 bash install.sh --core"; fi
 
-echo; echo "=== 結果：✓ $PASS　- $WARN　✗ $FAIL ==="
+echo; echo "=== 結果：✓ ${PASS}　- ${WARN}　✗ $FAIL ==="
 [ "$FAIL" -gt 0 ] && { echo "有 ✗ 的項目請先處理（上面都附了修正方式）。"; exit 1; }
 echo "必要的元件都正常。標 - 的是選用或可忽略的。"; exit 0

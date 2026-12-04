@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.1.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.1.1。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -36,6 +36,14 @@ AI 會在對話裡跳出**選擇題**問你要裝哪些、要不要自動更新�
 ### 第 0 步：下載與準備（不用問）
 `git clone https://github.com/shirowhitee/art-director-kit.git`，進入資料夾，先讀 `install.sh` 檔頭的說明。沒讀過的腳本不要執行。Windows 請用 `.\install.cmd`（不是 `.\install.ps1`）執行同樣的參數。
 
+### 偵測這台電腦的其他 AI 工具（先做，不用問就能執行）
+`bash install.sh --detect-agents`
+輸出裡有一行 `node=yes|no`，它之後每行是：工具代號、名稱、`light|node`、偵測依據（用 Tab 分隔）。這只是看指令、應用程式與資料夾在不在，不讀任何內容。
+- 除了你自己以外**沒有**偵測到別的工具：不用問，只裝給你自己。
+- 有其他工具：併在下面第 1 批之後多問一題（選擇題工具一次最多 4 題時，分開問）：**「偵測到這台還有這些 AI 工具，要一起裝嗎？」**（可複選，不選＝只裝給目前這個）。選項用偵測到的名稱，說明寫偵測依據；超過 4 個就改用編號清單。
+  - 標 `node` 的工具要用 Node.js 安裝。如果 `node=no`，選項說明要加上：「需要下載 Node.js（約 40 MB，官方網站，裝在你的使用者資料夾，並在 shell 設定檔加一行路徑）」。使用者沒選到它就不要加，因為帶 `--yes` 時腳本會直接下載。
+  - 把選到的代號和你自己的一起放進 `--agents`，用逗號分隔，例如 `--agents claude-code,antigravity`。
+
 ### 第 1 批選擇題（一次問完）
 1. **「要加裝哪些功能？」**（可複選，全不選＝只裝核心的美術與品牌）
    - 簡報（ppt）：做 PowerPoint 簡報
@@ -55,11 +63,11 @@ AI 會在對話裡跳出**選擇題**問你要裝哪些、要不要自動更新�
    - 不用（預設）
    - 要，約 168 MB（做去背、摳圖用，會另外裝幾個 Python 套件）
 
-**不用問**：要裝進哪個 AI 工具，預設只裝你自己（`--agents` 填你自己的名稱：Claude Code→`claude-code`、Codex→`codex`、Cursor→`cursor`）。輕量安裝只支援這三種；使用者說要裝進其他工具，才說明那需要 Node.js 並取得同意再加 `--npx`。
+**你自己的工具代號**：Claude Code→`claude-code`、Codex→`codex`、Cursor→`cursor`、Antigravity→`antigravity`、Gemini CLI→`gemini-cli`。不用 Node.js 的輕量安裝只支援前三個；其他工具需要 Node.js，沒有的話先取得使用者同意（見上一段的說明文字）。
 
 ### 第 2 步：安裝
 用不互動方式（不要開互動選單），把選擇換成參數：
-`bash install.sh --yes --with <選的組，逗號分隔> --agents <你的工具> --auto-update <kit|all|notify|off> [--with-rmbg]`
+`bash install.sh --yes --with <選的組，逗號分隔> --agents <你的工具和使用者加選的工具> --auto-update <kit|all|notify|off> [--with-rmbg]`
 全不選延伸就用 `--core`。範例：選簡報與影片、只更新本包、不要去背：
 `bash install.sh --yes --with ppt,video --agents claude-code --auto-update kit`
 裝完執行 `bash install.sh --check --quick`，用白話告訴使用者結果。
@@ -99,7 +107,7 @@ bash install.sh          # Windows 請在 PowerShell 執行 .\install.cmd（不�
 
 之後的設定（申請 Cloudflare、輸入 API）見 [TUTORIAL.md](TUTORIAL.md)，約 5 分鐘。
 
-常用選項：`--list` 看清單、`--check` 健檢、`--core` 只裝核心、`--with ppt,web` 指定延伸組、`--all` 全部、`--agents claude-code,codex` 指定 AI 工具、`--light` 不使用 Node.js、`--auto-update all|kit|notify|off` 設定自動更新、`--with-rmbg` 下載去背模型、`--dry-run` 只顯示會做什麼。完整說明 `bash install.sh -h`。
+常用選項：`--list` 看清單、`--check` 健檢、`--core` 只裝核心、`--with ppt,web` 指定延伸組、`--all` 全部、`--agents claude-code,codex` 指定 AI 工具、`--detect-agents` 列出偵測到的 AI 工具、`--light` 不使用 Node.js、`--auto-update all|kit|notify|off` 設定自動更新、`--with-rmbg` 下載去背模型、`--dry-run` 只顯示會做什麼。完整說明 `bash install.sh -h`。
 
 ## Skill 清單
 
@@ -126,12 +134,12 @@ bash install.sh          # Windows 請在 PowerShell 執行 .\install.cmd（不�
 | `ui-ux-pro-max` | UI/UX 資料庫：風格、配色、字體組合、UX 準則 | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) |
 | `impeccable` | 設計、審查、潤飾、動畫、可及性與文案的整修流程 | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) |
 | `web-design-guidelines` | 依 Web 介面準則審查現有 UI | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
-| `baseline-ui` | 快速拋光間距、層級、字體等小問題 | [ibelick/ui-skills](https://github.com/ibelick/ui-skills) |
-| `improve-ui` | 審計既有介面並寫成改善計畫 | [ibelick/ui-skills](https://github.com/ibelick/ui-skills) |
-| `create-design-md` | 從現有網站或專案反推 DESIGN.md 設計系統 | [ibelick/ui-skills](https://github.com/ibelick/ui-skills) |
-| `fixing-accessibility` | 審查並修正無障礙問題 | [ibelick/ui-skills](https://github.com/ibelick/ui-skills) |
-| `fixing-metadata` | 審查並修正 meta、Open Graph、SEO 標籤 | [ibelick/ui-skills](https://github.com/ibelick/ui-skills) |
-| `fixing-motion-performance` | 審查並修正動畫卡頓 | [ibelick/ui-skills](https://github.com/ibelick/ui-skills) |
+| `baseline-ui` | 快速拋光間距、層級、字體等小問題 | [ibelick/skills](https://github.com/ibelick/skills) |
+| `improve-ui` | 審計既有介面並寫成改善計畫 | [ibelick/skills](https://github.com/ibelick/skills) |
+| `create-design-md` | 從現有網站或專案反推 DESIGN.md 設計系統 | [ibelick/skills](https://github.com/ibelick/skills) |
+| `fixing-accessibility` | 審查並修正無障礙問題 | [ibelick/skills](https://github.com/ibelick/skills) |
+| `fixing-metadata` | 審查並修正 meta、Open Graph、SEO 標籤 | [ibelick/skills](https://github.com/ibelick/skills) |
+| `fixing-motion-performance` | 審查並修正動畫卡頓 | [ibelick/skills](https://github.com/ibelick/skills) |
 | `shadcn` | shadcn/ui 元件的使用與設定 | [shadcn-ui/ui](https://github.com/shadcn-ui/ui) |
 | `vercel-react-best-practices` | React／Next.js 效能最佳實務 | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) |
 | `seo-audit` | SEO 稽核與 Core Web Vitals 檢查 | [coreyhaines31/marketingskills](https://github.com/coreyhaines31/marketingskills) |

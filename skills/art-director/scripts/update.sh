@@ -130,7 +130,7 @@ UPDATED=""; AVAIL=""; ERRORS=""
 # ---- 1. 本包（art-director）----
 KIT_NEW=0
 remote="$(head_of "$KIT_REPO")"
-if [ -z "$remote" ]; then ERRORS="$ERRORS 連不上本包來源"; say "  ✗ 連不上本包的來源（$KIT_REPO），稍後再試。"
+if [ -z "$remote" ]; then ERRORS="$ERRORS 連不上本包來源"; say "  ✗ 連不上本包的來源（${KIT_REPO}），稍後再試。"
 else
   ensure_cache "$remote"   # 第三方 skill 的清單在這份快取裡，所以不論本包有沒有新版都要確保它存在且是最新
   if [ "$remote" != "$(state_get __kit__)" ]; then
@@ -151,9 +151,9 @@ else
       ver="$(cat "$REPO_DIR/VERSION" 2>/dev/null)"
       if [ "$RUNMODE" != notify ]; then
         state_set __kit__ "$remote"
-        if [ "$changed" = 1 ]; then UPDATED="$UPDATED art-director(${ver})"; KIT_NEW=1; say "  ✓ 本包（art-director）已更新到 $ver，你自己的 notebook.md 已保留"
+        if [ "$changed" = 1 ]; then UPDATED="$UPDATED art-director(${ver})"; KIT_NEW=1; say "  ✓ 本包（art-director）已更新到 ${ver}，你自己的 notebook.md 已保留"
         else say "  ✓ 本包沒有需要更新的內容"; fi
-      else [ "$changed" = 1 ] && say "  • 本包有新版（$ver）" || say "  ✓ 本包已是最新"; fi
+      else [ "$changed" = 1 ] && say "  • 本包有新版（${ver}）" || say "  ✓ 本包已是最新"; fi
     else ERRORS="$ERRORS 取得本包失敗"; say "  ✗ 取得本包的新版失敗。"; fi
   else say "  ✓ 本包已是最新"; fi
 fi
@@ -179,7 +179,7 @@ if [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; then
     TP_UPD=0
     while IFS= read -r r; do
       h="$(cat "$TMP/heads/$(printf '%s' "$r" | tr '/' '_')" 2>/dev/null)"
-      [ -n "$h" ] || { say "  - 連不上 $r，略過"; continue; }
+      [ -n "$h" ] || { say "  - 連不上 ${r}，略過"; continue; }
       [ "$h" = "$(state_get "$r")" ] && continue
       rd="$TMP/clone.$(printf '%s' "$r" | tr '/' '_')"
       git clone -q --depth 1 "${GIT_BASE}$r.git" "$rd" </dev/null 2>/dev/null || { say "  - 下載 $r 失敗，略過"; continue; }
@@ -222,5 +222,5 @@ if [ -n "$UPDATED" ]; then say "已更新：$(printf '%s' "$UPDATED" | sed 's/^ 
 elif [ -n "$AVAIL" ]; then say "有新版可更新：$(printf '%s' "$AVAIL" | sed 's/^ //;s/ /、/g')。執行 bash $ART_UPDATE_SELF 即可更新。"
 else say "沒有需要更新的項目。"; fi
 [ -n "$PN" ] && say "$PN"
-[ -n "$ERRORS" ] && say "（過程中有問題：$ERRORS）"
+[ -n "$ERRORS" ] && say "（過程中有問題：${ERRORS}）"
 exit 0

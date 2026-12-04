@@ -124,7 +124,7 @@ while true; do
   printf '%s' "$TOKEN" > "$CFG/api-token"
   chmod 600 "$CFG/account-id" "$CFG/api-token"
   unset TOKEN
-  echo "已儲存到 $CFG（權限 600）。驗證中…"
+  echo "已儲存到 ${CFG}（權限 600）。驗證中…"
 
   if [ -z "$PY" ]; then echo "找不到 python3，略過驗證。"; exit 0; fi
   "$PY" "$HERE/gen.py" --list-models
@@ -139,6 +139,6 @@ while true; do
     echo "憑證已存好，但目前連不上 Cloudflare，無法驗證。網路正常後可再執行：$HINT"
     exit 0
   else
-    echo "驗證時發生未預期的錯誤（代碼 $RC）。憑證已存好；可以稍後再執行 $HINT 檢查。"; exit 1
+    echo "驗證時發生未預期的錯誤（代碼 ${RC}）。憑證已存好；可以稍後再執行 $HINT 檢查。"; exit 1
   fi
 done
