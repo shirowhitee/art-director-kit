@@ -52,6 +52,7 @@ progress{width:100%;height:14px;accent-color:var(--acc)}
 pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius:8px;padding:10px 12px;font-size:13px}
 [hidden]{display:none!important}
 @media(max-width:860px){.layout{grid-template-columns:1fr}aside{position:sticky;top:auto;bottom:0;margin:0;order:2}aside{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}aside ul,aside .bar,aside p,aside>.mut{display:none}aside .big{font-size:22px;flex:1}aside .p{width:auto;padding:8px 18px}}
+.prov{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:10px}.prov h3{margin:0;font-size:17px}.prov ol{padding-left:20px;margin:8px 0}.prov li{margin:6px 0}.prov .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.prov[data-choice=include]{border-color:var(--acc)}
 </style></head><body>
 <section id="pick">
 <header><h1>美術 Skill 安裝</h1><p class="mut">勾選要給 AI 用的能力，然後按<span style="white-space:nowrap">「開始安裝」</span>。<wbr>之後可以再打開這一頁加裝。</p></header>
@@ -78,6 +79,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <div class="bar" id="bar"></div><ul id="sum"></ul>
 <button class="p" id="start">開始安裝</button>
 <p class="bad" id="err" role="alert"></p>
+<button class="s" id="golink" style="width:100%">只設定生圖串接（不安裝）</button>
 <p class="mut" style="font-size:13px;margin-top:10px">缺少的 Python 套件（Pillow、numpy 等）會一併安裝。只供個人使用；其他作者的 skill 從各自的 GitHub 下載。</p>
 </aside></main></section>
 
@@ -87,6 +89,11 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <ul class="log" id="log"></ul>
 </div></section>
 
+<section id="link" hidden><div class="panel">
+<div id="slot-link"></div>
+<p style="margin-top:18px"><button class="s" id="backpick">回到安裝清單</button></p>
+</div></section>
+
 <section id="done" hidden><div class="panel">
 <h1 id="dt">裝好了</h1><p id="dn"></p>
 <div id="failbox" hidden><h2>沒裝成功的項目</h2><ul class="log" id="fails"></ul><p style="margin-top:10px"><button class="p" id="retry">重試沒成功的項目</button></p></div>
@@ -94,10 +101,13 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <h2>下一步</h2>
 <p><b>先把 AI 工具完全關掉再打開</b>，新的能力才會出現。然後直接用平常說話的方式交代工作，例如：</p>
 <div id="says"></div>
-<h2>要讓 AI 生圖嗎</h2>
-<p class="mut">需要一個免費的 Cloudflare 帳號，約 5 分鐘。不設定也能用其他功能。</p>
-<p style="margin-top:8px"><button class="p" id="key">設定免費生圖</button></p>
+<div id="slot-done"><div id="linkbox">
+<h2>最後一步：要串接生圖模型嗎？</h2>
+<p class="mut">想讓 AI 幫你生圖才需要，可以全部先不要。偵測只看電腦上有沒有那個程式或檔案，不讀內容。</p>
+<div id="prov"></div>
+<p style="margin-top:10px"><button class="s" id="rescan">重新偵測</button></p>
 <p class="mut" id="keymsg" role="status" style="white-space:pre-wrap;word-break:break-all"></p>
+</div></div>
 <h2>之後想加裝或檢查</h2>
 <p class="mut">在終端機貼這行，會再打開這一頁：</p>
 <pre id="reopen"></pre>
@@ -128,7 +138,7 @@ $(`input[name=up][value="${BOOT.update}"]`).checked=true;
 $("#reopen").textContent=BOOT.reopen;
 const LABEL={ok:["完成","ok"],had:["原本就有","ok"],now:["下載中…","mut"],wait:["等待中","mut"],fail:["沒成功","bad"]};
 let last=null,timer=null;
-function show(s){["pick","run","done"].forEach(i=>$("#"+i).hidden=i!==s);scrollTo(0,0)}
+function show(s){["pick","run","done","link"].forEach(i=>$("#"+i).hidden=i!==s);scrollTo(0,0)}
 const rows=items=>items.map(([n,s])=>`<li><span>${esc(n)}</span><span class="${LABEL[s][1]}">${LABEL[s][0]}</span></li>`).join("");
 async function start(skills){
  $("#err").textContent="";
@@ -155,13 +165,37 @@ function finish(j){
  const ex=[["art","幫我做一個活動用的 LOGO，給我三個方向"],["ppt","把這份會議紀錄做成 8 頁簡報"],["web","幫我做一個產品介紹網頁"],["video","做一支 30 秒的產品宣傳短片"],["diagrams","把這個系統的架構畫成圖"],["game","幫我畫一組像素風角色"],["motion","幫這個頁面設計進場動畫"]].filter(x=>has(x[0])).slice(0,3);
  if(!ex.length)ex.push(["","幫我規劃這份文件需要哪些圖"]);
  $("#says").innerHTML=ex.map(x=>`<div class="say"><span>${x[1]}</span><button class="s">複製</button></div>`).join("");
- $("#key").disabled=j.items["art-director"]==="fail";
- show("done")}
+ $("#slot-done").appendChild($("#linkbox"));
+ show("done");scan()}
 $("#start").onclick=()=>start($$("input[data-g]:checked").map(x=>x.value));
 $("#retry").onclick=()=>start(Object.entries(last.items).filter(x=>x[1]==="fail"&&x[0]!=="art-director").map(x=>x[0]));
 $("#back").onclick=()=>location.reload();
 $("#quit").onclick=async()=>{try{await api("/quit",{})}catch(e){}document.body.innerHTML='<div class="panel"><h1>安裝頁已關閉</h1><p>可以關掉這個分頁了。</p></div>'};
-$("#key").onclick=async()=>{$("#keymsg").textContent="正在開啟金鑰表單…";try{const r=await api("/keyform",{});$("#keymsg").textContent=r.ok?"金鑰表單已另外開啟，照上面的步驟填寫。\n"+r.message:r.message}catch(e){$("#keymsg").textContent="開啟失敗："+e.message}};
+const choice={};
+const buttons=id=>`<div class="acts"><button class="${choice[id]==="include"?"p":"s"}" data-link="${id}" data-v="include">要串接</button><button class="s" data-link="${id}" data-v="decline">${choice[id]==="decline"?"✓ 先不要":"先不要"}</button></div>`;
+const formBtn=(id,label)=>`<p><button class="p" data-form="${id}">${label}</button></p>`;
+const GUIDE={
+ antigravity:p=>`<ol>${p.cli?"":`<li>另開一個終端機分頁（Cmd + T），安裝 <code>agy</code>。下面三行請一行一行貼，第二行是讓你先看過安裝內容（按 q 離開）：<pre>curl -fsSL ${esc(p.url)} -o /tmp/agy-install.sh\nless /tmp/agy-install.sh\nbash /tmp/agy-install.sh</pre></li>`}<li>在終端機執行 <code>agy</code>，用你的 Google 帳號登入（只要一次）。</li><li>回到這裡按「重新偵測」，確認顯示「已有 agy 指令」。這不代表已經登入。</li><li>重開 AI 工具，貼這句確認真的能用：<div class="say"><span>幫我用 Antigravity 生一張測試圖</span><button class="s">複製</button></div></li></ol>`,
+ openai:p=>`<p><b>ChatGPT 訂閱不能用在這裡。</b>要另外申請 OpenAI API 金鑰，依用量另外付費。這個功能作者還沒用真的金鑰測過。</p>${p.key?"<p class=\"ok\">金鑰已設定。</p>":formBtn("openai","開 OpenAI 金鑰表單")}`,
+ cloudflare:p=>p.key?"<p class=\"ok\">金鑰已設定，可以直接用。</p>":`<p>申請步驟寫在表單上，約 5 分鐘。金鑰只存在你的電腦。</p>${formBtn("cloudflare","開 Cloudflare 金鑰表單")}`};
+const CARDS=[
+ ["antigravity","Antigravity","用你自己帳號的額度生圖與改圖，不需要金鑰。",p=>p.cli?"已有 agy 指令":p.app?"偵測到應用程式，還沒有 agy 指令":"",p=>p.app||p.cli],
+ ["openai","ChatGPT／OpenAI","用 OpenAI 的模型生圖與改圖，按量付費。",p=>p.key?"金鑰已設定":[p.app&&"偵測到 ChatGPT",p.codex&&"偵測到 Codex"].filter(Boolean).join("、"),p=>p.app||p.codex||p.key],
+ ["cloudflare","Cloudflare","每天有免費額度，不用信用卡。",p=>p.key?"金鑰已設定":"尚未設定",()=>true]];
+let found=null;
+function drawProviders(){
+ $("#prov").innerHTML=CARDS.map(([id,name,desc,status,seen])=>{const p=found[id];
+  const card=`<div class="prov" data-choice="${choice[id]||""}"><h3>${name}</h3><p class="mut">${desc}</p><p><small>${status(p)||"沒偵測到"}</small></p>${buttons(id)}${choice[id]==="include"?GUIDE[id](p):""}</div>`;
+  return seen(p)||choice[id]?card:`<details style="padding:0;margin-top:10px"><summary>${name}（沒偵測到，仍要設定請點開）</summary>${card}</details>`}).join("")}
+async function scan(){try{found=await api("/providers");drawProviders()}catch(e){$("#prov").textContent="偵測失敗："+e.message}}
+document.addEventListener("click",async e=>{
+ const c=e.target.closest("[data-link]");
+ if(c){const id=c.dataset.link;choice[id]=c.dataset.v;drawProviders();try{await api("/decide",{id,decision:c.dataset.v})}catch(err){$("#keymsg").textContent="選擇沒有記錄下來："+err.message}return}
+ const f=e.target.closest("[data-form]");
+ if(f){$("#keymsg").textContent="正在開啟金鑰表單…";try{const r=await api("/keyform",{provider:f.dataset.form});$("#keymsg").textContent=r.ok?"金鑰表單已另外開啟。填完回到這裡按「重新偵測」。\n"+r.message:r.message}catch(err){$("#keymsg").textContent="開啟失敗："+err.message}}});
+$("#rescan").onclick=scan;
+$("#golink").onclick=()=>{$("#slot-link").appendChild($("#linkbox"));show("link");scan()};
+$("#backpick").onclick=()=>show("pick");
 document.addEventListener("click",e=>{const b=e.target.closest(".say button");if(b){navigator.clipboard?.writeText(b.previousElementSibling.textContent);b.textContent="已複製"}});
 sync();
 if(!location.protocol.startsWith("file"))api("/status").then(j=>{if(j.state==="running"){show("run");poll()}else if(j.state==="done")finish(j)}).catch(()=>{});

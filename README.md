@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.2.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.3.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -28,7 +28,7 @@ git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-
 
 1. 勾選要哪些能力（整組勾，或展開挑單一項目）、裝給哪些 AI 工具、要不要自動更新。
 2. 按「開始安裝」，頁面會顯示進度。
-3. 完成頁告訴你下一步、可以直接複製給 AI 的例句，也能接著設定免費生圖。
+3. 完成頁告訴你下一步、可以直接複製給 AI 的例句，最後問你要不要串接生圖模型（偵測 Antigravity、ChatGPT／OpenAI、Cloudflare，並給步驟）。已經裝過的人可以按「只設定生圖串接」。注意：ChatGPT 訂閱不能串接，OpenAI 要另外用 API 金鑰付費。
 
 - **只下載不會自動安裝**，要執行上面這一行，安裝頁才會出現。
 - 瀏覽器沒有自動打開時，把終端機顯示的 `http://127.0.0.1:…` 網址貼到瀏覽器。
@@ -65,7 +65,7 @@ git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-
 
 Windows，或使用者明確要求不要用網頁時：先執行 `bash install.sh --list` 把**完整清單**給使用者看（不要只問「核心或全部」），問清楚要裝哪些與自動更新方式，再用 `bash install.sh --yes --skills <名稱,名稱> --agents <工具代號> --auto-update <kit|all|notify|off>`（Windows 用 `.\install.cmd --with <組名>`，它還沒有 `--skills`）。工具代號見 `bash install.sh --detect-agents`。會下載 Node.js 的工具要先取得同意。
 
-界線：API 金鑰絕對不要請使用者貼進對話（安裝完成頁有「設定免費生圖」按鈕；或執行 `bash ~/.config/art-kit/setup --keyform cloudflare`）。不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。
+界線：API 金鑰絕對不要請使用者貼進對話（安裝完成頁的「串接生圖模型」可以開金鑰表單；或執行 `bash ~/.config/art-kit/setup --keyform cloudflare`）。不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。
 
 </details>
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import http.server
+import importlib.util
 import json
 import os
 import re
@@ -175,6 +176,27 @@ def keyform_script() -> Path:
     return SCRIPTS / "keyform.py"
 
 
+LINKABLE = ("antigravity", "openai", "cloudflare")
+KEYFORMS = ("openai", "cloudflare")
+
+
+def providers() -> dict:
+    """偵測生圖模型相關的軟體與金鑰「有沒有」（只看檔案和指令在不在，不讀內容）。"""
+    spec = importlib.util.spec_from_file_location("art_setup", SCRIPTS / "setup.py")
+    setup = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(setup)
+    sw = setup.detect_software()
+    return {
+        "antigravity": {"app": bool(sw["app_antigravity"]), "cli": bool(sw["cli_agy"]) or (HOME / ".local" / "bin" / "agy").exists(), "url": setup.AGY_INSTALL_URL},
+        "openai": {"app": bool(sw["app_chatgpt"]), "codex": bool(sw["cli_codex"]), "key": bool(sw["cred_openai"])},
+        "cloudflare": {"key": bool(sw["cred_cloudflare"])},
+    }
+
+
+def run_script(args: list):
+    return subprocess.run([sys.executable] + args, capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
+
+
 def serve(open_browser: bool) -> int:
     token = secrets.token_urlsafe(24)
     job = Job()
@@ -224,6 +246,11 @@ def serve(open_browser: bool) -> int:
                 self._send(200, html.encode("utf8"), "text/html")
             elif path == "/status":
                 self._json(job.snapshot())
+            elif path == "/providers":
+                try:
+                    self._json(providers())
+                except Exception as e:
+                    self._json({"error": f"偵測失敗：{type(e).__name__}"}, 500)
             else:
                 self._send(404, b"not found", "text/plain")
 
@@ -251,8 +278,19 @@ def serve(open_browser: bool) -> int:
                 else:
                     self._json({"ok": True})
             elif path == "/keyform":
-                r = subprocess.run([sys.executable, str(keyform_script()), "cloudflare", "--detach"], capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL)
+                provider = body.get("provider")
+                if provider not in KEYFORMS:
+                    self._json({"error": "不認得的服務"}, 400)
+                    return
+                r = run_script([str(keyform_script()), provider, "--detach"])
                 self._json({"ok": r.returncode == 0, "message": r.stdout.strip()})
+            elif path == "/decide":
+                item, decision = body.get("id"), body.get("decision")
+                if item not in LINKABLE or decision not in ("include", "decline"):
+                    self._json({"error": "選擇不正確"}, 400)
+                    return
+                r = run_script([str(SCRIPTS / "setup.py"), "--decide", f"{item}={decision}"])
+                self._json({"ok": r.returncode == 0})
             elif path == "/quit":
                 if job.snapshot()["state"] == "running":
                     self._json({"error": "還在安裝中"}, 409)
