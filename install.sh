@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # 美術 Skill 共享包 安裝腳本（macOS／Linux；Windows 請用 install.ps1，或在 Git Bash 執行本檔）
 #
+#   bash install.sh --web           開啟瀏覽器安裝頁（勾選、安裝、看結果，建議；macOS／Linux）
 #   bash install.sh                 互動模式：檢查元件 → 選擇 AI 工具 → 勾選要裝的 skill → 確認下載清單 → 安裝 → 自我檢查
 #   bash install.sh --list          只列出清單，不安裝
 #   bash install.sh --check         只做健檢（元件、skill、腳本、Cloudflare 憑證）；加 --quick 不連網、--live 真的生一張圖
 #   bash install.sh --core          不詢問，只裝核心（art-director + 美術與品牌）
 #   bash install.sh --with ppt,web  核心 + 指定的組（組名見 --list）
 #   bash install.sh --all           核心 + 全部
+#   bash install.sh --skills a,b    只裝指定的第三方 skill（名稱見 --list；none＝只裝 art-director）
 #   bash install.sh --agents claude-code,codex   指定要裝進哪些 AI 工具（預設：偵測到的）
 #   bash install.sh --detect-agents 列出這台電腦偵測到的 AI 工具（不安裝）
 #   bash install.sh --light         不使用 Node.js：用 git 直接下載 skill（只支援 Claude Code、Codex、Cursor）
@@ -31,16 +33,17 @@ MODEL_MD5="60024c5c889badc19c04ad937298a77b"
 NODE_BASE="https://nodejs.org/dist/latest-v24.x"
 LIGHT_AGENTS="claude-code codex cursor"   # 輕量方式（不用 Node）支援的 AI 工具，已實測
 
-DETECT=0; LIST=0; DRY=0; YES=0; ALL=0; CORE_ONLY=0; WITH=""; RMBG=0; FORCE=0; AGENTS_ARG=""; MODE_ARG=""; CHECK=0; CHECK_ARGS=""; AUTO_ARG=""; FALLBACK=0
+DETECT=0; LIST=0; DRY=0; YES=0; ALL=0; CORE_ONLY=0; WITH=""; RMBG=0; FORCE=0; AGENTS_ARG=""; MODE_ARG=""; CHECK=0; CHECK_ARGS=""; AUTO_ARG=""; FALLBACK=0; WEB=0; SKILLS_ARG=""
 ORIG_ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     --list) LIST=1;; --dry-run) DRY=1;; --yes|-y) YES=1;; --all) ALL=1;;
     --core) CORE_ONLY=1;; --detect-agents) DETECT=1;; --with) shift; WITH="$1";; --with-rmbg) RMBG=1;;
+    --web) WEB=1;; --skills) shift; SKILLS_ARG="$1";;
     --force) FORCE=1;; --agents) shift; AGENTS_ARG="$1";;
     --light) MODE_ARG=light;; --npx) MODE_ARG=npx;; --auto-update) shift; AUTO_ARG="$1";;
     --check) CHECK=1;; --quick|--live) CHECK_ARGS="$CHECK_ARGS $1";;
-    -h|--help) sed -n '2,25p' "$0"; exit 0;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0;;
     *) echo "不認得的選項：$1（用 -h 看說明）"; exit 2;;
   esac
   shift
@@ -129,6 +132,16 @@ if [ "$DETECT" = 1 ]; then   # 只列出偵測到的 AI 工具，不安裝、不
   detect_agents; exit 0
 fi
 
+if [ "$WEB" = 1 ]; then   # 瀏覽器安裝頁
+  [ "$WIN" = 1 ] && { say "安裝頁目前只支援 macOS 與 Linux。Windows 請執行 .\\install.cmd"; exit 1; }
+  for c in python3 python; do
+    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3,8) else 1)' >/dev/null 2>&1; then
+      if [ -t 0 ]; then exec "$c" "$KIT/webinstall.py"; else exec "$c" "$KIT/webinstall.py" --detach; fi
+    fi
+  done
+  say "需要 Python 3.8 以上才能開安裝頁。macOS 請先執行 xcode-select --install，裝完再貼一次同樣的指令。"; exit 1
+fi
+
 # ---------- 沒有終端機可互動時，自動開一個新的終端機視窗 ----------
 relaunch_in_terminal() {
   local cmd esc t
@@ -151,7 +164,7 @@ relaunch_in_terminal() {
   esac
 }
 NEEDS_CHOICE=1
-{ [ "$CORE_ONLY" = 1 ] || [ "$ALL" = 1 ] || [ -n "$WITH" ] || [ "$YES" = 1 ] || [ "$DRY" = 1 ]; } && NEEDS_CHOICE=0
+{ [ "$CORE_ONLY" = 1 ] || [ "$ALL" = 1 ] || [ -n "$WITH" ] || [ -n "$SKILLS_ARG" ] || [ "$YES" = 1 ] || [ "$DRY" = 1 ]; } && NEEDS_CHOICE=0
 if [ "$NEEDS_CHOICE" = 1 ] && ! is_tty; then
   say "目前這裡不是可以打字互動的終端機（例如在聊天視窗的 ! 模式）。"
   if relaunch_in_terminal bash "$0" "${ORIG_ARGS[@]}"; then
@@ -312,7 +325,9 @@ apply_flags() {
   local i g
   for ((i=0;i<NSK;i++)); do
     g="${IT_GRP[$i]}"
-    if [ "$ALL" = 1 ]; then IT_CHK[$i]=1
+    if [ -n "$SKILLS_ARG" ]; then   # 指定清單：清單以外的一律不裝
+      IT_CHK[$i]=0; case ",$SKILLS_ARG," in *",${IT_LDIR[$i]},"*) IT_CHK[$i]=1;; esac
+    elif [ "$ALL" = 1 ]; then IT_CHK[$i]=1
     elif [ -n "$WITH" ] && echo ",$WITH," | grep -q ",$g,"; then IT_CHK[$i]=1; fi
   done
 }
@@ -373,7 +388,7 @@ choose_skills() {
 }
 say "=== 3. 選擇要安裝的 skill ==="
 if [ "$CORE_ONLY" = 0 ]; then apply_flags; fi
-if [ "$CORE_ONLY" = 0 ] && [ "$ALL" = 0 ] && [ -z "$WITH" ] && [ "$YES" = 0 ] && is_tty; then choose_skills; fi
+if [ "$CORE_ONLY" = 0 ] && [ "$ALL" = 0 ] && [ -z "$WITH" ] && [ -z "$SKILLS_ARG" ] && [ "$YES" = 0 ] && is_tty; then choose_skills; fi
 [ "$RMBG" = 1 ] && IT_CHK[$RMBG_IDX]=1
 cnt=0; REPOS=""
 for ((i=0;i<NSK;i++)); do
@@ -387,7 +402,7 @@ say
 # ---------- 4. 決定安裝方式，並列出這次會下載的東西 ----------
 agents_light_ok() { local a; for a in $SEL_AGENTS; do case " $LIGHT_AGENTS " in *" $a "*) ;; *) return 1;; esac; done; return 0; }
 MODE=npx
-if [ "$cnt" = 0 ]; then MODE=none
+if [ "$cnt" = 0 ] && { agents_light_ok || [ "$HAVE_NODE" = 1 ]; }; then MODE=none
 elif [ "$MODE_ARG" = light ]; then
   agents_light_ok && MODE=light || { say "  --light 只支援 ${LIGHT_AGENTS}；你選的工具需要 Node.js，改用 npx 方式。"; MODE=npx; }
 elif [ "$MODE_ARG" = npx ]; then MODE=npx

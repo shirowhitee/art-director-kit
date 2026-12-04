@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""瀏覽器安裝頁：勾選要裝的項目，實際安裝仍由 install.sh 執行。
+
+用法（一般不用直接跑這支，執行 bash install.sh --web 即可）：
+  python3 webinstall.py            開啟安裝頁，頁面上按「結束」或閒置 30 分鐘後關閉
+  python3 webinstall.py --detach   在背景開啟後立刻回來（給 AI 助理用）
+  選項：--no-open 不自動開瀏覽器
+
+安全做法與 keyform.py 相同：只監聽 127.0.0.1、一次性隨機網址、檢查 Host 與 Origin。
+送來的項目名稱只接受清單內的值，安裝指令以參數陣列執行，不經過 shell。
+"""
+from __future__ import annotations
+
+import argparse
+import http.server
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.parse
+import webbrowser
+from pathlib import Path
+
+KIT = Path(__file__).resolve().parent
+HOME = Path.home()
+SCRIPTS = KIT / "skills" / "art-director" / "scripts"
+IDLE_LIMIT = 30 * 60
+UPDATE_MODES = ("kit", "all", "notify", "off")
+
+
+def manifest() -> list:
+    out = []
+    for line in (KIT / "manifest.tsv").read_text("utf8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        r = line.split("\t")
+        desc = r[6].replace("（純文字，無腳本）", "").replace("（需要點陣圖生成後端，見 README 注意事項）", "（需另外的生圖後端）")
+        out.append({"tier": r[0], "g": r[1], "id": r[2], "d": desc})
+    return out
+
+
+def installed(name: str) -> bool:
+    return any((HOME / base / name).exists() for base in (".agents/skills", ".claude/skills"))
+
+
+def page_data() -> dict:
+    run = subprocess.run(["bash", str(KIT / "install.sh"), "--detect-agents"], capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL)
+    agents, node = [], False
+    for line in run.stdout.splitlines():
+        if line.startswith("node="):
+            node = line == "node=yes"
+        parts = line.split("\t")
+        if len(parts) == 4:
+            agents.append({"id": parts[0], "name": parts[1], "kind": parts[2], "found": True})
+    if not agents:
+        agents.append({"id": "claude-code", "name": "Claude Code", "kind": "light", "found": False})
+    update = "kit"
+    cfg = HOME / ".config" / "art-kit" / "config"
+    if cfg.is_file():
+        m = re.search(r"^AUTO=(\w+)", cfg.read_text("utf8", "replace"), re.M)
+        if m and m.group(1) in UPDATE_MODES:
+            update = m.group(1)
+    skills = manifest()
+    for s in skills:
+        s["have"] = installed(s["id"])
+    kit = str(KIT)
+    if kit.startswith(str(HOME) + os.sep) and " " not in kit:
+        kit = "~" + kit[len(str(HOME)):]
+    else:
+        kit = "'" + kit.replace("'", "'\\''") + "'"
+    return {"skills": skills, "agents": agents, "node": node, "update": update, "reopen": f"bash {kit}/install.sh --web"}
+
+
+class Job:
+    """跑一次 install.sh，邊讀輸出邊記錄每一項的狀態。"""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.state = "idle"      # idle / running / done
+        self.items: dict = {}
+        self.current = ""
+        self.stage = ""
+        self.log: list = []
+        self.notes: list = []
+        self.code = None
+
+    def snapshot(self) -> dict:
+        with self.lock:
+            return {"state": self.state, "items": dict(self.items), "stage": self.stage, "log": self.log[-400:], "notes": list(self.notes), "code": self.code}
+
+    def start(self, skills: list, agents: list, update: str, rmbg: bool) -> bool:
+        with self.lock:
+            if self.state == "running":
+                return False
+            self.state, self.stage, self.current, self.log, self.notes, self.code = "running", "準備中", "", [], [], None
+            self.items = {name: "wait" for name in skills + ["art-director"]}
+        cmd = ["bash", str(KIT / "install.sh"), "--yes", "--skills", ",".join(skills) or "none", "--agents", ",".join(agents), "--auto-update", update]
+        if rmbg:
+            cmd.append("--with-rmbg")
+        threading.Thread(target=self._run, args=(cmd,), daemon=True).start()
+        return True
+
+    def _run(self, cmd: list):
+        try:
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            for raw in proc.stdout:
+                self.feed(raw.decode("utf8", "replace").rstrip("\n").split("\r")[-1])
+            code = proc.wait()
+        except OSError as e:
+            self.feed(f"✗ 無法執行安裝程式：{e}")
+            code = 1
+        self.finish(code)
+
+    def feed(self, line: str):
+        with self.lock:
+            self.log.append(line)
+            text = line.strip()
+            m = re.match(r"=== \d+\. (.+)", text)
+            if m:
+                self.stage = m.group(1).split("（")[0].strip(" =")
+                self.current = ""
+                if self.stage.startswith("安裝 art-director"):
+                    self.current = "art-director"
+                    self.items["art-director"] = "now"
+                return
+            m = re.match(r"安裝 (\S+)\s+←", text)
+            if m and m.group(1) in self.items:
+                self.current = m.group(1)
+                self.items[self.current] = "now"
+                return
+            m = re.match(r"略過 (\S+?)（已安裝", text)
+            if m and m.group(1) in self.items:
+                self.items[m.group(1)] = "had"
+                return
+            if self.current:
+                if text == "OK" or (self.current == "art-director" and (text == "已安裝" or text.startswith("已更新"))):
+                    self.items[self.current] = "ok"
+                elif text.startswith("✗"):
+                    self.items[self.current] = "fail"
+            if (text.startswith("✗") or text.startswith("提醒：")) and text not in self.notes:
+                self.notes.append(text)
+
+    def finish(self, code: int):
+        with self.lock:
+            for name, st in self.items.items():
+                if st in ("wait", "now"):
+                    self.items[name] = "fail"
+            self.code, self.state = code, "done"
+
+
+def validate(body: dict, data: dict):
+    known = [s["id"] for s in data["skills"]]
+    agent_ids = [a["id"] for a in data["agents"]]
+    skills, agents, update = body.get("skills"), body.get("agents"), body.get("update")
+    if not isinstance(skills, list) or not all(isinstance(x, str) and x in known for x in skills):
+        return None, "項目清單不正確。"
+    if not isinstance(agents, list) or not agents or not all(isinstance(x, str) and x in agent_ids for x in agents):
+        return None, "請至少選一個 AI 工具。"
+    if update not in UPDATE_MODES:
+        return None, "更新方式不正確。"
+    return ([k for k in known if k in skills], agents, update, body.get("rmbg") is True), ""
+
+
+def keyform_script() -> Path:
+    for base in (".agents/skills", ".claude/skills"):
+        p = HOME / base / "art-director" / "scripts" / "keyform.py"
+        if p.is_file():
+            return p
+    return SCRIPTS / "keyform.py"
+
+
+def serve(open_browser: bool) -> int:
+    token = secrets.token_urlsafe(24)
+    job = Job()
+    data = page_data()
+    last = [time.time()]
+    stop = threading.Event()
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, code: int, body: bytes, kind: str = "application/json"):
+            self.send_response(code)
+            self.send_header("Content-Type", kind + "; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, obj, code: int = 200):
+            self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf8"))
+
+        def _allowed(self):
+            port = self.server.server_address[1]
+            hosts = (f"127.0.0.1:{port}", f"localhost:{port}")
+            origin = self.headers.get("Origin")
+            parts = urllib.parse.urlsplit(self.path)
+            given = urllib.parse.parse_qs(parts.query).get("t", [""])[0]
+            if self.headers.get("Host", "") not in hosts or (origin and origin not in tuple("http://" + h for h in hosts)) \
+                    or not secrets.compare_digest(given.encode(), token.encode()):
+                self._send(403, b"forbidden", "text/plain")
+                return None
+            last[0] = time.time()
+            return parts.path
+
+        def do_GET(self):
+            path = self._allowed()
+            if path is None:
+                return
+            if path == "/":
+                data.update(page_data())
+                blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+                html = (KIT / "webinstall.html").read_text("utf8").replace("/*DATA*/null", blob)
+                self._send(200, html.encode("utf8"), "text/html")
+            elif path == "/status":
+                self._json(job.snapshot())
+            else:
+                self._send(404, b"not found", "text/plain")
+
+        def do_POST(self):
+            path = self._allowed()
+            if path is None:
+                return
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 16384:
+                self._json({"error": "內容太大"}, 413)
+                return
+            try:
+                body = json.loads(self.rfile.read(n) or b"{}")
+            except ValueError:
+                body = None
+            if not isinstance(body, dict):
+                self._json({"error": "格式不正確"}, 400)
+                return
+            if path == "/start":
+                args, err = validate(body, data)
+                if err:
+                    self._json({"error": err}, 400)
+                elif not job.start(*args):
+                    self._json({"error": "正在安裝中"}, 409)
+                else:
+                    self._json({"ok": True})
+            elif path == "/keyform":
+                r = subprocess.run([sys.executable, str(keyform_script()), "cloudflare", "--detach"], capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL)
+                self._json({"ok": r.returncode == 0, "message": r.stdout.strip()})
+            elif path == "/quit":
+                if job.snapshot()["state"] == "running":
+                    self._json({"error": "還在安裝中"}, 409)
+                else:
+                    self._json({"ok": True})
+                    stop.set()
+            else:
+                self._send(404, b"not found", "text/plain")
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    url = f"http://127.0.0.1:{srv.server_address[1]}/?t={token}"
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    print(f"[webinstall] URL={url}", flush=True)
+    opened = False
+    if open_browser:
+        try:
+            opened = webbrowser.open(url)
+        except Exception:
+            opened = False
+    print("[webinstall] 已在瀏覽器開啟安裝頁。" if opened else "[webinstall] 沒有自動開啟瀏覽器，請把上面的網址貼到這台電腦的瀏覽器。", flush=True)
+    print("[webinstall] 安裝完成前請不要關掉這個視窗（按 Ctrl+C 可以結束）。", flush=True)
+    try:
+        while not stop.wait(5):
+            if job.snapshot()["state"] != "running" and time.time() - last[0] > IDLE_LIMIT:
+                break
+    except KeyboardInterrupt:
+        pass
+    time.sleep(0.5)
+    srv.shutdown()
+    print("[webinstall] 安裝頁已關閉。", flush=True)
+    return 0
+
+
+def detach(open_browser: bool) -> int:
+    fd, name = tempfile.mkstemp(prefix="art-kit-webinstall-", suffix=".log")
+    cmd = [sys.executable, str(Path(__file__).resolve())] + ([] if open_browser else ["--no-open"])
+    with os.fdopen(fd, "wb") as lf:
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, start_new_session=True)
+    for _ in range(300):
+        time.sleep(0.1)
+        txt = Path(name).read_text("utf8", "replace")
+        if "按 Ctrl+C" in txt:
+            print(txt.strip())
+            print("[webinstall] 安裝頁在背景執行中。請使用者在瀏覽器勾選並按「開始安裝」。")
+            return 0
+    print("[webinstall] 背景啟動逾時。請使用者在終端機執行 bash install.sh --web")
+    return 2
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--detach", action="store_true")
+    ap.add_argument("--no-open", action="store_true")
+    a = ap.parse_args()
+    if not shutil.which("bash"):
+        print("[webinstall] 找不到 bash。")
+        return 2
+    return detach(not a.no_open) if a.detach else serve(not a.no_open)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

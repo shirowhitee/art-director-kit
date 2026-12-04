@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.1.1。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.2.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -16,98 +16,62 @@
 
 第三方 skill 都是從各作者的 GitHub 倉庫安裝，本包不轉載它們的內容。
 
-## 最簡單的裝法：把這個網址貼給你的 AI
+## 安裝（macOS／Linux）：貼一行，用網頁勾選
 
-打開你的 AI 程式助理（Claude Code、Codex、Cursor 等能執行指令的版本），貼上這一行就好：
+打開「終端機」（macOS：按 `Cmd + 空白鍵`，輸入 `Terminal`，按 Enter），貼上這一行再按 Enter：
+
+```bash
+git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-kit 2>/dev/null || git -C ~/art-director-kit pull -q --ff-only; bash ~/art-director-kit/install.sh --web
+```
+
+瀏覽器會打開**安裝頁**：
+
+1. 勾選要哪些能力（整組勾，或展開挑單一項目）、裝給哪些 AI 工具、要不要自動更新。
+2. 按「開始安裝」，頁面會顯示進度。
+3. 完成頁告訴你下一步、可以直接複製給 AI 的例句，也能接著設定免費生圖。
+
+- **只下載不會自動安裝**，要執行上面這一行，安裝頁才會出現。
+- 瀏覽器沒有自動打開時，把終端機顯示的 `http://127.0.0.1:…` 網址貼到瀏覽器。
+- 安裝頁只在你這台電腦上運作。安裝完成前不要關掉終端機視窗。
+- 第一次用 git 時，macOS 可能跳出「安裝命令列開發人員工具」，按「安裝」，裝完再貼一次同一行。
+- 之後想加裝，再貼一次同一行即可。
+
+**Windows**：安裝頁還不支援。請下載後在 PowerShell 執行 `.\install.cmd`（不要直接跑 `install.ps1`），用文字選單勾選。
+
+## 或者：請 AI 幫你開安裝頁
+
+AI 必須是**能在你電腦上執行指令**的版本（例如 Claude Code）。聊天視窗或權限受限的 AI 做不到，請改用上面那一行。
 
 ```
 請幫我安裝這個 skill 包：https://github.com/shirowhitee/art-director-kit
 ```
 
-AI 會在對話裡跳出**選擇題**問你要裝哪些、要不要自動更新，然後替你安裝。**全程不用打開終端機。** 最後如果你要設定免費生圖，API 金鑰會在**瀏覽器開一個小表單**讓你貼（只在你這台電腦上運作，金鑰不會經過 AI 的對話）。
-
 <details>
 <summary><b>給 AI 助理的安裝指示</b>（使用者只貼了這個網址時，照這段做；使用者自己不用讀）</summary>
 
-使用者要你安裝這個 skill 包。使用者可能完全不熟悉終端機，所以：**所有選擇都在對話裡用選擇題問**，**不要叫使用者自己開終端機或打指令**。每一步動手前用一句話告訴使用者你要做什麼。
+**先判斷你做不做得到。** 你必須能在使用者的電腦上執行指令，而且能寫入他的家目錄。只要有一項做不到（沙箱、聊天模式、受保護的資料夾、使用者看不到你開的網頁），就**不要安裝任何一部分**，也不要只複製某個資料夾。直接告訴使用者「我這個環境裝不了」，請他打開終端機貼上這一行，到此為止：
 
-**提問方式**：如果你有互動式的選擇題工具（例如 Claude Code 的 `AskUserQuestion`），就用它，一次問完一批；沒有的話，用編號清單在對話裡問，等使用者回覆。選項文字照下面寫，不要自己改成技術名詞。
+```
+git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-kit 2>/dev/null || git -C ~/art-director-kit pull -q --ff-only; bash ~/art-director-kit/install.sh --web
+```
 
-### 第 0 步：下載與準備（不用問）
-`git clone https://github.com/shirowhitee/art-director-kit.git`，進入資料夾，先讀 `install.sh` 檔頭的說明。沒讀過的腳本不要執行。Windows 請用 `.\install.cmd`（不是 `.\install.ps1`）執行同樣的參數。
+做得到的話（macOS／Linux）：
 
-### 偵測這台電腦的其他 AI 工具（先做，不用問就能執行）
-`bash install.sh --detect-agents`
-輸出裡有一行 `node=yes|no`，它之後每行是：工具代號、名稱、`light|node`、偵測依據（用 Tab 分隔）。這只是看指令、應用程式與資料夾在不在，不讀任何內容。
-- 除了你自己以外**沒有**偵測到別的工具：不用問，只裝給你自己。
-- 有其他工具：併在下面第 1 批之後多問一題（選擇題工具一次最多 4 題時，分開問）：**「偵測到這台還有這些 AI 工具，要一起裝嗎？」**（可複選，不選＝只裝給目前這個）。選項用偵測到的名稱，說明寫偵測依據；超過 4 個就改用編號清單。
-  - 標 `node` 的工具要用 Node.js 安裝。如果 `node=no`，選項說明要加上：「需要下載 Node.js（約 40 MB，官方網站，裝在你的使用者資料夾，並在 shell 設定檔加一行路徑）」。使用者沒選到它就不要加，因為帶 `--yes` 時腳本會直接下載。
-  - 把選到的代號和你自己的一起放進 `--agents`，用逗號分隔，例如 `--agents claude-code,antigravity`。
+1. 用一句話告訴使用者你要下載這個包並打開安裝頁。
+2. 下載到 `~/art-director-kit`（已經有就 `git pull --ff-only`）。先讀 `install.sh` 檔頭說明與 `webinstall.py`；沒讀過的腳本不要執行。
+3. 執行 `bash ~/art-director-kit/install.sh --web`。它會在背景啟動安裝頁後立刻回來。把輸出裡的網址也給使用者，以免瀏覽器沒有自動打開。
+4. 告訴使用者在瀏覽器勾選並按「開始安裝」，**不要替他選**，也不要另外在對話裡問一輪。
+5. 使用者說裝好了，執行 `bash ~/art-director-kit/install.sh --check --quick`，用白話說明結果和下一步（重開 AI 工具，然後直接交代工作）。
 
-### 第 1 批選擇題（一次問完）
-1. **「要加裝哪些功能？」**（可複選，全不選＝只裝核心的美術與品牌）
-   - 簡報（ppt）：做 PowerPoint 簡報
-   - 網站設計（web）：網頁設計、審查、動畫效能、SEO
-   - 圖表（diagrams）：架構圖、流程圖
-   - 其他（misc）：框架與雜項工具
-2. **「要加裝哪些動態與影片功能？」**（可複選，不選＝不裝）
-   - 動態設計（motion）：動畫的時長與緩動原則
-   - 影片（video）：Remotion 影片、剪輯、用程式做短片
-   - 遊戲（game）：遊戲美術、介面、關卡等
-3. **「要開啟自動更新嗎？」**（單選，建議第一個）
-   - 只更新本包（kit，建議）：有新版時自動更新這個 skill 包，你的筆記會保留
-   - 全部自動更新（all）：連第三方作者的 skill 也自動更新，等於信任他們每次的更新
-   - 只提醒我（notify）：有新版只告知，由你決定
-   - 不要（off）
-4. **「要下載去背模型嗎？」**（單選）
-   - 不用（預設）
-   - 要，約 168 MB（做去背、摳圖用，會另外裝幾個 Python 套件）
+Windows，或使用者明確要求不要用網頁時：先執行 `bash install.sh --list` 把**完整清單**給使用者看（不要只問「核心或全部」），問清楚要裝哪些與自動更新方式，再用 `bash install.sh --yes --skills <名稱,名稱> --agents <工具代號> --auto-update <kit|all|notify|off>`（Windows 用 `.\install.cmd --with <組名>`，它還沒有 `--skills`）。工具代號見 `bash install.sh --detect-agents`。會下載 Node.js 的工具要先取得同意。
 
-**你自己的工具代號**：Claude Code→`claude-code`、Codex→`codex`、Cursor→`cursor`、Antigravity→`antigravity`、Gemini CLI→`gemini-cli`。不用 Node.js 的輕量安裝只支援前三個；其他工具需要 Node.js，沒有的話先取得使用者同意（見上一段的說明文字）。
-
-### 第 2 步：安裝
-用不互動方式（不要開互動選單），把選擇換成參數：
-`bash install.sh --yes --with <選的組，逗號分隔> --agents <你的工具和使用者加選的工具> --auto-update <kit|all|notify|off> [--with-rmbg]`
-全不選延伸就用 `--core`。範例：選簡報與影片、只更新本包、不要去背：
-`bash install.sh --yes --with ppt,video --agents claude-code --auto-update kit`
-裝完執行 `bash install.sh --check --quick`，用白話告訴使用者結果。
-
-### 第 2 批選擇題：要不要現在設定生圖
-**「要現在設定生圖嗎？」**（可複選，不選＝之後再說）
-- Cloudflare 免費生圖：不用信用卡，每天有免費額度（建議，約 5 分鐘）
-- OpenAI 生圖：需要有 OpenAI API 金鑰，API 另外計費
-- Gemini 生圖：需要有 Gemini API 金鑰，圖像生成需付費方案
-
-使用者選了哪些，就對每一個執行（只能一個一個來）：
-`bash ~/.config/art-kit/setup --keyform cloudflare`（或 `openai`、`gemini`）
-這會在瀏覽器開一個小表單並立刻回來，表單裡有申請與取得金鑰的步驟，使用者貼上後按「送出並驗證」。**你不要處理、也不要請使用者把金鑰貼進對話。** 若沒有自動開啟瀏覽器，指令輸出會有網址，轉給使用者貼到瀏覽器。
-
-接著問一題單選：**「表單送出了嗎？」** — 已送出／遇到問題，需要幫忙／先跳過。選「已送出」就執行 `bash ~/.config/art-kit/setup --keyform status`，看到 `"state": "saved"` 才算成功，再用白話確認；`waiting` 表示表單還開著（可能驗證失敗讓使用者重填）。選「遇到問題」就請使用者說明畫面上的訊息，表單裡的錯誤訊息會說明原因，輸入錯了可以直接重填。
-
-### 其他整合項目（選填）
-先執行 `bash ~/.config/art-kit/setup --check --json` 看有哪些整合項目（Antigravity、素材資料夾、去背模型等），把有意義的列成選擇題問使用者，用 `--decide id=include|decline|later` 記錄決定、用 `--install id --yes` 執行；不要替使用者決定。
-
-### 遇到錯誤與界線
-- 把完整錯誤訊息用白話解釋給使用者；不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。
-- macOS 第一次用 git 若跳出「安裝命令列開發人員工具」視窗，請使用者自己按安裝，裝好再繼續。
-- 終端機只是備案：使用者自己想用，可以執行 `bash ~/.config/art-kit/setup` 開啟文字版精靈。
-
-### 做完
-告訴使用者：之後要做網站、簡報、影片需要圖時，直接跟 AI 說就會自動使用 `art-director`；想重新設定金鑰或整合項目，跟 AI 說一聲即可。
+界線：API 金鑰絕對不要請使用者貼進對話（安裝完成頁有「設定免費生圖」按鈕；或執行 `bash ~/.config/art-kit/setup --keyform cloudflare`）。不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。
 
 </details>
 
-## 自己動手：快速開始
+## 命令列選項
 
-```bash
-git clone https://github.com/shirowhitee/art-director-kit.git
-cd art-director-kit
-bash install.sh          # Windows 請在 PowerShell 執行 .\install.cmd（不要直接跑 install.ps1）
-```
-
-之後的設定（申請 Cloudflare、輸入 API）見 [TUTORIAL.md](TUTORIAL.md)，約 5 分鐘。
-
-常用選項：`--list` 看清單、`--check` 健檢、`--core` 只裝核心、`--with ppt,web` 指定延伸組、`--all` 全部、`--agents claude-code,codex` 指定 AI 工具、`--detect-agents` 列出偵測到的 AI 工具、`--light` 不使用 Node.js、`--auto-update all|kit|notify|off` 設定自動更新、`--with-rmbg` 下載去背模型、`--dry-run` 只顯示會做什麼。完整說明 `bash install.sh -h`。
+在 `~/art-director-kit` 裡執行：`--web` 開安裝頁、`--list` 看清單、`--check` 健檢、`--core` 只裝核心、`--with ppt,web` 指定延伸組、`--skills 名稱,名稱` 指定單項、`--all` 全部、`--agents claude-code,codex` 指定 AI 工具、`--detect-agents` 列出偵測到的 AI 工具、`--light` 不使用 Node.js、`--auto-update all|kit|notify|off` 設定自動更新、`--with-rmbg` 下載去背模型、`--dry-run` 只顯示會做什麼。不帶選項是終端機裡的文字選單。完整說明 `bash install.sh -h`，圖文步驟見 [TUTORIAL.md](TUTORIAL.md)。
 
 ## Skill 清單
 
@@ -254,6 +218,7 @@ npx skills remove <skill 名稱> -g        # 移除某個第三方 skill
 
 ```
 install.sh              安裝腳本（macOS／Linux／Git Bash）
+webinstall.py / .html   瀏覽器安裝頁（macOS／Linux；實際安裝仍由 install.sh 執行）
 install.cmd / install.ps1   Windows 啟動器（install.cmd 負責繞過指令碼禁用；只有一次同事試跑）
 manifest.tsv            清單（安裝腳本與本文件的資料來源，要增減 skill 改這裡）
 TUTORIAL.md             新手教學
