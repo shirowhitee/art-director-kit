@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.4.1。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.5.0。** 已知限制見下方「已實測與未實測」：Windows 網頁版剛加入、尚未在真的 Windows 實測；Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -16,9 +16,9 @@
 
 第三方 skill 都是從各作者的 GitHub 倉庫安裝，本包不轉載它們的內容。
 
-## 安裝（macOS／Linux）：貼一行，用網頁勾選
+## 安裝：貼一行，用網頁勾選
 
-打開「終端機」（macOS：按 `Cmd + 空白鍵`，輸入 `Terminal`，按 Enter），貼上這一行再按 Enter：
+macOS／Linux：打開「終端機」（macOS：按 `Cmd + 空白鍵`，輸入 `Terminal`，按 Enter），貼上這一行再按 Enter。Windows 請看下面的「Windows（PowerShell）」：
 
 ```bash
 git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-kit 2>/dev/null || git -C ~/art-director-kit pull -q --ff-only; bash ~/art-director-kit/install.sh --web
@@ -36,7 +36,19 @@ git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-
 - 第一次用 git 時，macOS 可能跳出「安裝命令列開發人員工具」，按「安裝」，裝完再貼一次同一行。
 - 之後想加裝，再貼一次同一行即可。
 
-**Windows**：安裝頁還不支援。請下載後在 PowerShell 執行 `.\install.cmd`（不要直接跑 `install.ps1`），用文字選單勾選。
+### Windows（PowerShell）
+
+**注意：Windows 版作者沒有環境可以實測**，網頁版只在 Mac 上模擬測過判斷邏輯，真的 Windows 上還沒跑過；遇到問題請回報。
+
+電腦沒有 Git 的話，先執行 `winget install --id Git.Git -e`，裝完**關掉 PowerShell 重開**。然後貼這一行：
+
+```powershell
+if (Test-Path "$HOME\art-director-kit") { git -C "$HOME\art-director-kit" pull -q --ff-only } else { git clone -q https://github.com/shirowhitee/art-director-kit.git "$HOME\art-director-kit" }; & "$HOME\art-director-kit\install.cmd"
+```
+
+- 一樣會打開安裝頁。缺 Python 時它會問你要不要用 winget 安裝。想用終端機文字選單：`& "$HOME\art-director-kit\install.cmd" --menu`。
+- 不要直接跑 `install.ps1`（Windows 預設禁止執行 PowerShell 指令碼）；`install.cmd` 會只對這一次放行。
+- 之後想加裝或更新，再貼一次同一行。
 
 ### 只有 ChatGPT（GPT）的人
 
@@ -71,7 +83,9 @@ git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-
 4. 告訴使用者在瀏覽器勾選並按「開始安裝」，**不要替他選**，也不要另外在對話裡問一輪。
 5. 使用者說裝好了，執行 `bash ~/art-director-kit/install.sh --check --quick`，用白話說明結果和下一步（重開 AI 工具，然後直接交代工作）。
 
-Windows，或使用者明確要求不要用網頁時：先執行 `bash install.sh --list` 把**完整清單**給使用者看（不要只問「核心或全部」），問清楚要裝哪些與自動更新方式，再用 `bash install.sh --yes --skills <名稱,名稱> --agents <工具代號> --auto-update <kit|all|notify|off>`（Windows 用 `.\install.cmd --with <組名>`，它還沒有 `--skills`）。工具代號見 `bash install.sh --detect-agents`。會下載 Node.js 的工具要先取得同意。
+Windows（你能在 PowerShell 執行指令時）：下載到 `$HOME\art-director-kit` 後，先讀 `install.ps1`、`webinstall.py`，再執行 `python "$HOME\art-director-kit\webinstall.py" --detach`（沒有 `python` 就用 `py`），它會在背景打開安裝頁並立刻回來；把輸出的網址也給使用者。缺 Git 或 Python 時，請使用者自己貼上面那一行（`install.cmd` 會問要不要用 winget 補裝）。**不要替使用者選**。
+
+使用者明確要求不要用網頁時：先執行 `bash install.sh --list`（Windows：`.\install.cmd --list`）把**完整清單**給使用者看（不要只問「核心或全部」），問清楚要裝哪些與自動更新方式，再用 `bash install.sh --yes --skills <名稱,名稱> --agents <工具代號> --auto-update <kit|all|notify|off>`（Windows 把 `bash install.sh` 換成 `.\install.cmd`，參數相同）。工具代號見 `bash install.sh --detect-agents`。會下載 Node.js 的工具要先取得同意。
 
 界線：API 金鑰絕對不要請使用者貼進對話（安裝完成頁的「串接生圖模型」可以開金鑰表單；或執行 `bash ~/.config/art-kit/setup --keyform cloudflare`）。不要用 `sudo`、不要繞過錯誤、不要把網路上的腳本用管線直接交給 bash 執行。
 
@@ -208,7 +222,7 @@ Windows，或使用者明確要求不要用網頁時：先執行 `bash install.s
 - **LOGO 與文字**：公司與產品的官方 LOGO 一律用官方檔案，不要讓生圖模型畫或重畫；圖上的文字也不交給生圖模型。
 - **第三方 skill 的信任**：清單裡的 skill 是各作者的社群作品，安裝的是倉庫最新版，本包沒有固定版本，部分含腳本。公司內部使用前建議先看過內容，或查 skills.sh 上的安全掃描。
 - **`baoyu-infographic`**：它只接受點陣圖生成後端，而 `art-director` 的 Cloudflare 流程不會被它自動使用，所以放在選用組、不建議一開始就裝。
-- **已實測與未實測**：作者在 macOS 實測過：設定精靈的決定紀錄與各種再次詢問條件、輸入錯誤重來（含真終端機的隱藏輸入）、Antigravity 在 `--sandbox` 模式下生圖與改圖、沒有 Node.js 的環境用輕量方式安裝（結果與 npx 逐檔比對相同）、需要 Node.js 時自動下載並驗證、勾選介面、多 AI 工具安裝、Python 3.9 環境下的後製工具、健檢腳本、自動更新（用本機假倉庫測了 22 種情況，另以真實 GitHub 驗證版本比對）。**尚未實測**：OpenAI 轉接器（沒有金鑰）、Windows（`install.ps1`）、Linux、真實的 Codex 環境（只做過「只有 Codex」的隔離測試）、自動開啟新終端機視窗（組出的指令已檢查，實際開窗需要系統授權）、以及新版 `gen.py` 的實際生圖（Cloudflare 免費額度當天用完，待額度重置後驗證）。
+- **已實測與未實測**：作者在 macOS 實測過：設定精靈的決定紀錄與各種再次詢問條件、輸入錯誤重來（含真終端機的隱藏輸入）、Antigravity 在 `--sandbox` 模式下生圖與改圖、沒有 Node.js 的環境用輕量方式安裝（結果與 npx 逐檔比對相同）、需要 Node.js 時自動下載並驗證、勾選介面、多 AI 工具安裝、Python 3.9 環境下的後製工具、健檢腳本、自動更新（用本機假倉庫測了 22 種情況，另以真實 GitHub 驗證版本比對）。**尚未實測**：OpenAI 轉接器（沒有金鑰）、Windows（網頁版與 `install.ps1` 只在 Mac 上模擬測過判斷邏輯；先前只有同事一次文字模式試跑）、Linux、真實的 Codex 環境（只做過「只有 Codex」的隔離測試）、自動開啟新終端機視窗（組出的指令已檢查，實際開窗需要系統授權）、以及新版 `gen.py` 的實際生圖（Cloudflare 免費額度當天用完，待額度重置後驗證）。
 - **`notebook.md`**：裡面的「已驗證」是作者的單次實測，當起點用。你的環境不同，結論不同就直接改寫。
 
 ## 更新與移除
@@ -227,7 +241,7 @@ npx skills remove <skill 名稱> -g        # 移除某個第三方 skill
 ```
 install.sh              安裝腳本（macOS／Linux／Git Bash）
 webinstall.py / .html   瀏覽器安裝頁（macOS／Linux；實際安裝仍由 install.sh 執行）
-install.cmd / install.ps1   Windows 啟動器（install.cmd 負責繞過指令碼禁用；只有一次同事試跑）
+install.cmd / install.ps1   Windows 啟動器（install.cmd 負責繞過指令碼禁用；預設打開安裝頁；尚未在真的 Windows 實測）
 manifest.tsv            清單（安裝腳本與本文件的資料來源，要增減 skill 改這裡）
 TUTORIAL.md             新手教學
 RULES-snippet.md        貼進 AI 工具全域指示檔的自動調用規則

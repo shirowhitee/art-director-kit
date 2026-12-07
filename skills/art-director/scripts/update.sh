@@ -222,7 +222,9 @@ echo "$now" > "$LAST" 2>/dev/null
 # ---- 結果 ----
 PN=""
 if [ "$KIT_NEW" = 1 ]; then   # 本包有更新：看看新版有沒有新的整合項目要問使用者
-  PYC="$(command -v python3 || command -v python)"
+  PYC=""; for c in python3 python py; do   # 逐一試跑：Windows 的 python3 常是會跳到商店的假檔
+    command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3,8) else 1)" >/dev/null 2>&1 && { PYC="$c"; break; }
+  done
   for r in $ROOTS; do
     d="$HOME/$r/art-director"
     if [ -n "$PYC" ] && [ -f "$d/scripts/setup.py" ]; then PN="$("$PYC" "$d/scripts/setup.py" --pending --brief 2>/dev/null)"; "$PYC" "$d/scripts/setup.py" --write-launcher >/dev/null 2>&1; break; fi

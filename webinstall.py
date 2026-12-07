@@ -33,6 +33,33 @@ HOME = Path.home()
 SCRIPTS = KIT / "skills" / "art-director" / "scripts"
 IDLE_LIMIT = 30 * 60
 UPDATE_MODES = ("kit", "all", "notify", "off")
+IS_WIN = os.name == "nt"
+
+
+def find_bash() -> str:
+    """找 bash。Windows 上一定要用 Git for Windows 的 bash：PATH 裡的 bash.exe 常是 WSL 的，家目錄與路徑都不同，會裝到錯的地方。"""
+    given = os.environ.get("ART_KIT_BASH")
+    if given and Path(given).is_file():
+        return given
+    if not IS_WIN:
+        return shutil.which("bash") or ""
+    roots = [os.environ.get(k) for k in ("ProgramFiles", "ProgramFiles(x86)")]
+    cands = [Path(r) / "Git" / "bin" / "bash.exe" for r in roots if r]
+    if os.environ.get("LOCALAPPDATA"):
+        cands.append(Path(os.environ["LOCALAPPDATA"]) / "Programs" / "Git" / "bin" / "bash.exe")
+    git = shutil.which("git")
+    if git:   # …\Git\cmd\git.exe 或 …\Git\mingw64\bin\git.exe
+        for up in (2, 3):
+            cands.append(Path(git).resolve().parents[up - 1] / "bin" / "bash.exe")
+    return next((str(c) for c in cands if c.is_file()), "")
+
+
+BASH = find_bash()
+
+
+def bash_path(p) -> str:
+    """交給 bash 的路徑。Windows 要用 C:/… 斜線寫法，反斜線會被 bash 吃掉（install.ps1 也是這樣做）。"""
+    return Path(p).as_posix() if IS_WIN else str(p)
 
 
 def manifest() -> list:
@@ -66,7 +93,7 @@ def installed_version() -> str:
 
 
 def page_data() -> dict:
-    run = subprocess.run(["bash", str(KIT / "install.sh"), "--detect-agents"], capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL)
+    run = subprocess.run([BASH, bash_path(KIT / "install.sh"), "--detect-agents"], capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL)
     agents, node = [], False
     for line in run.stdout.splitlines():
         if line.startswith("node="):
@@ -87,12 +114,16 @@ def page_data() -> dict:
     for s in skills:
         s["have"] = installed(s["id"])
     kit = str(KIT)
-    if kit.startswith(str(HOME) + os.sep) and " " not in kit:
-        kit = "~" + kit[len(str(HOME)):]
+    if IS_WIN:   # PowerShell 的寫法
+        reopen = f'& "{kit}\\install.cmd" --web'
     else:
-        kit = "'" + kit.replace("'", "'\\''") + "'"
+        if kit.startswith(str(HOME) + os.sep) and " " not in kit:
+            kit = "~" + kit[len(str(HOME)):]
+        else:
+            kit = "'" + kit.replace("'", "'\\''") + "'"
+        reopen = f"bash {kit}/install.sh --web"
     chatgpt = any(p.is_dir() for p in (Path("/Applications/ChatGPT.app"), HOME / "Applications" / "ChatGPT.app"))
-    return {"skills": skills, "agents": agents, "node": node, "update": update, "reopen": f"bash {kit}/install.sh --web",
+    return {"skills": skills, "agents": agents, "node": node, "update": update, "reopen": reopen, "win": IS_WIN,
             "noAgent": no_agent, "chatgpt": chatgpt,
             "returning": installed("art-director"), "updateSet": update_set,
             "haveVersion": installed_version(), "version": (KIT / "VERSION").read_text("utf8").strip()}
@@ -128,7 +159,7 @@ class Job:
                 return False
             self.state, self.stage, self.current, self.log, self.notes, self.code = "running", "準備中", "", [], [], None
             self.items = {name: "wait" for name in skills + ["art-director"]}
-        cmd = ["bash", str(KIT / "install.sh"), "--yes", "--skills", ",".join(skills) or "none", "--agents", ",".join(agents), "--auto-update", update]
+        cmd = [BASH, bash_path(KIT / "install.sh"), "--yes", "--skills", ",".join(skills) or "none", "--agents", ",".join(agents), "--auto-update", update]
         if rmbg:
             cmd.append("--with-rmbg")
         threading.Thread(target=self._run, args=(cmd,), daemon=True).start()
@@ -324,7 +355,7 @@ def serve(open_browser: bool) -> int:
                 if mode not in UPDATE_MODES or script is None:
                     self._json({"error": "更新方式不正確，或還沒安裝本包"}, 400)
                     return
-                r = subprocess.run(["bash", str(script), "--config", mode], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+                r = subprocess.run([BASH, bash_path(script), "--config", mode], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
                 if r.returncode == 0:
                     self._json({"ok": True})
                 else:
@@ -370,8 +401,10 @@ def serve(open_browser: bool) -> int:
 def detach(open_browser: bool) -> int:
     fd, name = tempfile.mkstemp(prefix="art-kit-webinstall-", suffix=".log")
     cmd = [sys.executable, str(Path(__file__).resolve())] + ([] if open_browser else ["--no-open"])
+    # 脫離目前的終端機：POSIX 用 start_new_session，Windows 用 creationflags（start_new_session 在 Windows 沒作用）
+    opts = {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP} if IS_WIN else {"start_new_session": True}
     with os.fdopen(fd, "wb") as lf:
-        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, start_new_session=True)
+        subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=lf, stderr=lf, **opts)
     for _ in range(300):
         time.sleep(0.1)
         txt = Path(name).read_text("utf8", "replace")
@@ -388,8 +421,16 @@ def main() -> int:
     ap.add_argument("--detach", action="store_true")
     ap.add_argument("--no-open", action="store_true")
     a = ap.parse_args()
-    if not shutil.which("bash"):
-        print("[webinstall] 找不到 bash。")
+    # 讓這支程式與它啟動的 Python 子程序都用 UTF-8：繁中 Windows 主控台預設是 cp950，印到 ✓ ✗ 這類字元會出錯
+    os.environ.setdefault("PYTHONUTF8", "1")
+    os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    if not BASH:
+        print("[webinstall] 找不到 Git Bash。請先安裝 Git for Windows（winget install --id Git.Git -e），裝完關掉視窗重開再執行。" if IS_WIN else "[webinstall] 找不到 bash。")
         return 2
     return detach(not a.no_open) if a.detach else serve(not a.no_open)
 

@@ -1,6 +1,6 @@
 # 新手教學：從下載到第一次生圖
 
-> **版本 1.4.1。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+> **版本 1.5.0。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
 
 整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
 
@@ -8,17 +8,25 @@
 
 ---
 
-## 0. 最簡單：貼一行，用網頁安裝（macOS／Linux）
+## 0. 最簡單：貼一行，用網頁安裝
 
 照第 1 節打開終端機，貼上這一行按 Enter：
+
+**macOS／Linux：**
 
 ```bash
 git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-kit 2>/dev/null || git -C ~/art-director-kit pull -q --ff-only; bash ~/art-director-kit/install.sh --web
 ```
 
+**Windows（PowerShell）**，電腦沒有 Git 的話先執行 `winget install --id Git.Git -e`，裝完關掉 PowerShell 重開：
+
+```powershell
+if (Test-Path "$HOME\art-director-kit") { git -C "$HOME\art-director-kit" pull -q --ff-only } else { git clone -q https://github.com/shirowhitee/art-director-kit.git "$HOME\art-director-kit" }; & "$HOME\art-director-kit\install.cmd"
+```
+
 瀏覽器會打開安裝頁：勾選要的能力與 AI 工具 → 按「開始安裝」→ 照完成頁的「下一步」做。完成頁最後會問要不要串接生圖模型（Antigravity、OpenAI、Cloudflare）；需要金鑰的會開本機表單（申請步驟寫在表單上），金鑰只存在你的電腦，**不要貼進 AI 對話**。
 
-看到安裝頁並裝完的話，下面第 2、3 節可以略過。以下是終端機文字選單的做法（Windows 目前要用這個）。
+看到安裝頁並裝完的話，下面第 2、3 節可以略過。以下是終端機文字選單的做法。
 
 > **只有 ChatGPT 的話**：ChatGPT 的網頁版或桌面版讀不到電腦上的 skill 資料夾，沒辦法直接用這個包。請先裝 **OpenAI Codex**（OpenAI 的程式助理），再做上面的安裝；安裝頁會偵測到它。生圖不能用 ChatGPT 訂閱，改用免費的 Cloudflare，或另外申請 OpenAI API 金鑰（按用量計費）。
 
@@ -72,11 +80,13 @@ bash install.sh
 .\install.cmd
 ```
 
+預設會**打開瀏覽器安裝頁**（和 macOS 一樣）。想用終端機文字選單的話執行 `.\install.cmd --menu`。缺 Git 或 Python 時，它會問你要不要用 winget 安裝。
+
 `install.cmd` 會用「只對這一次放行」的方式執行 `install.ps1`，不會更改你電腦的安全設定。**請不要直接執行 `.\install.ps1`**：Windows 預設禁止執行 PowerShell 指令碼，會顯示「因為這個系統上已停用指令碼執行」。你也可以直接在檔案總管裡對 `install.cmd` 按兩下。
 
-要帶參數時照加，例如 `.\install.cmd --with ppt,web`。
+要帶參數時照加，例如 `.\install.cmd --with ppt,web`（有帶參數就不開網頁，直接用文字模式安裝）。
 
-> Windows 的安裝腳本作者沒有環境可以測試，目前只有同事回報的一次試跑（已修正當時的亂碼與指令碼被禁用兩個問題），仍可能有其他問題，請回報，謝謝。
+> Windows 版作者沒有環境可以測試：網頁版只在 Mac 上模擬測過判斷邏輯，真的 Windows 上還沒跑過；先前只有同事回報的一次試跑（已修正當時的亂碼與指令碼被禁用兩個問題）。仍可能有其他問題，請回報，謝謝。
 
 ### 安裝時會看到什麼
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 美術 Skill 共享包 安裝腳本（macOS／Linux；Windows 請用 install.ps1，或在 Git Bash 執行本檔）
 #
-#   bash install.sh --web           開啟瀏覽器安裝頁（勾選、安裝、看結果，建議；macOS／Linux）
+#   bash install.sh --web           開啟瀏覽器安裝頁（勾選、安裝、看結果，建議；Windows 請用 .\install.cmd）
 #   bash install.sh                 互動模式：檢查元件 → 選擇 AI 工具 → 勾選要裝的 skill → 確認下載清單 → 安裝 → 自我檢查
 #   bash install.sh --list          只列出清單，不安裝
 #   bash install.sh --check         只做健檢（元件、skill、腳本、Cloudflare 憑證）；加 --quick 不連網、--live 真的生一張圖
@@ -89,6 +89,10 @@ agent_evidence() { # agent_evidence "指令" "應用程式" "資料夾" → 印�
   local x out=""
   for x in $1; do { command -v "$x" >/dev/null 2>&1 || [ -x "$HOME/.local/bin/$x" ]; } && out="${out}、指令 $x"; done
   [ -n "$2" ] && { [ -d "/Applications/$2.app" ] || [ -d "$HOME/Applications/$2.app" ]; } && out="${out}、應用程式 ${2}"
+  if [ "$WIN" = 1 ] && [ -n "$2" ] && [ -n "$LOCALAPPDATA" ]; then   # Windows：安裝在 %LOCALAPPDATA%\Programs\<名稱>（資料夾名稱大小寫不分）
+    x="$(cygpath -u "$LOCALAPPDATA" 2>/dev/null || printf '%s' "$LOCALAPPDATA")"
+    [ -d "$x/Programs/$2" ] && out="${out}、應用程式 ${2}"
+  fi
   for x in $3; do [ -d "$HOME/$x" ] && [ -n "$(ls -A "$HOME/$x" 2>/dev/null | grep -vxE 'skills|\.DS_Store')" ] && out="${out}、資料夾 ~/$x"; done
   printf '%s' "${out#、}"
 }
@@ -133,13 +137,15 @@ if [ "$DETECT" = 1 ]; then   # 只列出偵測到的 AI 工具，不安裝、不
 fi
 
 if [ "$WEB" = 1 ]; then   # 瀏覽器安裝頁
-  [ "$WIN" = 1 ] && { say "安裝頁目前只支援 macOS 與 Linux。Windows 請執行 .\\install.cmd"; exit 1; }
-  for c in python3 python; do
+  PYORDER="python3 python"; [ "$WIN" = 1 ] && PYORDER="python py python3"   # Windows 的 python3 常是會跳到商店的假檔，放最後
+  for c in $PYORDER; do
     if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3,8) else 1)' >/dev/null 2>&1; then
       if [ -t 0 ]; then exec "$c" "$KIT/webinstall.py"; else exec "$c" "$KIT/webinstall.py" --detach; fi
     fi
   done
-  say "需要 Python 3.8 以上才能開安裝頁。macOS 請先執行 xcode-select --install，裝完再貼一次同樣的指令。"; exit 1
+  if [ "$WIN" = 1 ]; then say "需要 Python 3.8 以上才能開安裝頁。請先執行 winget install --id Python.Python.3.12 -e，裝完關掉視窗重開，再執行一次。"
+  else say "需要 Python 3.8 以上才能開安裝頁。macOS 請先執行 xcode-select --install，裝完再貼一次同樣的指令。"; fi
+  exit 1
 fi
 
 # ---------- 沒有終端機可互動時，自動開一個新的終端機視窗 ----------
@@ -181,8 +187,9 @@ node_ok() {
   [ "$(node -p 'parseInt(process.versions.node)' 2>/dev/null || echo 0)" -ge 18 ]
 }
 find_python() {
-  local c
-  for c in python3 python; do
+  local c order="python3 python"
+  [ "$WIN" = 1 ] && order="python py python3"   # Windows 的 python3 常是會跳到商店的假檔
+  for c in $order; do
     command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(0 if sys.version_info >= (3,8) else 1)' >/dev/null 2>&1 && { echo "$c"; return 0; }
   done; return 1
 }
@@ -195,7 +202,15 @@ persist_path() { # 把 ~/.local/node/bin 加進 shell 設定檔（要先同意�
   else say "  沒有寫入。之後每次使用前請先執行：export PATH=\"\$HOME/.local/node/bin:\$PATH\""; fi
 }
 install_node() {
-  [ "$WIN" = 1 ] && { say "  Windows 請改用 install.ps1（會用 winget 安裝 Node.js），或到 https://nodejs.org 下載 LTS。"; return 1; }
+  if [ "$WIN" = 1 ]; then   # Windows：用 winget 裝官方 Node.js LTS（系統可能跳出授權視窗）
+    command -v winget >/dev/null 2>&1 || { say "  找不到 winget。請到 https://nodejs.org 下載 LTS 安裝，裝完關掉視窗重開再執行。"; return 1; }
+    ask "  用 winget 安裝 Node.js LTS 嗎？（官方來源，約 30 MB，會跳出系統授權視窗）" || { say "  略過。"; return 1; }
+    [ "$DRY" = 1 ] && { say "  [dry-run] winget install -e --id OpenJS.NodeJS.LTS"; return 0; }
+    winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements </dev/null || { say "  ✗ winget 安裝失敗"; return 1; }
+    export PATH="/c/Program Files/nodejs:$PATH"
+    node_ok && { say "  Node.js $(node -v) 安裝完成"; return 0; }
+    say "  Node.js 已安裝，但這個視窗還找不到它。請關掉視窗重開，再執行一次。"; return 1
+  fi
   command -v curl >/dev/null 2>&1 || { say "  需要 curl 才能自動下載，請自行安裝 Node.js 18+：https://nodejs.org"; return 1; }
   if command -v brew >/dev/null 2>&1 && ask "  偵測到 Homebrew，用它安裝 Node.js 嗎？"; then
     [ "$DRY" = 1 ] && { say "  [dry-run] brew install node"; return 0; }

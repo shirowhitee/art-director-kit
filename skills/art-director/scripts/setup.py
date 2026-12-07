@@ -115,7 +115,14 @@ def has_cmd(name: str) -> bool:
 
 
 def has_app(name: str) -> bool:
-    return Path(f"/Applications/{name}.app").is_dir() or (Path.home() / "Applications" / f"{name}.app").is_dir()
+    if Path(f"/Applications/{name}.app").is_dir() or (Path.home() / "Applications" / f"{name}.app").is_dir():
+        return True
+    if os.name == "nt":   # Windows：多半裝在 %LOCALAPPDATA%\Programs\<名稱> 或 Program Files\<名稱>（路徑未經實測）
+        for env in ("LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"):
+            base = os.environ.get(env)
+            if base and ((Path(base) / "Programs" / name).is_dir() or (Path(base) / name).is_dir()):
+                return True
+    return False
 
 
 def has_py(mod: str) -> bool:
@@ -143,8 +150,12 @@ def ensure_launcher() -> None:
     body = (
         "#!/usr/bin/env bash\n"
         "# 美術 skill 設定入口（自動找到 art-director 的安裝位置）。用法：bash ~/.config/art-kit/setup [--check|--pending|--help]\n"
-        'PY="$(command -v python3 || command -v python)"\n'
-        '[ -n "$PY" ] || { echo "找不到 python3，請先安裝 Python 3.8 以上。"; exit 1; }\n'
+        # 逐一試跑確認真的是 Python 3.8 以上：Windows 的 python3 常是會跳到商店的假檔，不能只看 command -v
+        'PY=""\n'
+        'for c in python3 python py; do\n'
+        '  command -v "$c" >/dev/null 2>&1 && "$c" -c "import sys; sys.exit(0 if sys.version_info >= (3,8) else 1)" >/dev/null 2>&1 && { PY="$c"; break; }\n'
+        "done\n"
+        '[ -n "$PY" ] || { echo "找不到 Python 3.8 以上，請先安裝。"; exit 1; }\n'
         "for d in \"$HOME/.agents/skills/art-director\" \"$HOME/.claude/skills/art-director\" \"$HOME/.gemini/config/skills/art-director\"; do\n"
         '  if [ -f "$d/scripts/setup.py" ]; then exec "$PY" "$d/scripts/setup.py" "$@"; fi\n'
         "done\n"

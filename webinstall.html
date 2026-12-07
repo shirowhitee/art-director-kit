@@ -182,7 +182,7 @@ if(BOOT.noAgent){const n=$("#noagent");n.hidden=false;
  n.innerHTML=`<p><b>這台電腦沒有偵測到可以讀 skill 的 AI 工具。</b>請先安裝其中一個（Claude Code、OpenAI Codex、Cursor），或勾下面你打算用的那個。沒有勾的話，這次不會安裝。</p>`
   +`<p>ChatGPT 的網頁版或桌面版讀不到電腦上的 skill 資料夾，沒辦法直接用這個包。用 ChatGPT 帳號的話，改裝 OpenAI Codex（OpenAI 的程式助理）。${BOOT.chatgpt?"這台電腦有 ChatGPT App，但它不算在內。":""}</p>`}
 $("#agents").innerHTML=BOOT.agents.map((a,i)=>{const need=a.kind==="node"&&!BOOT.node;const on=!BOOT.noAgent&&(a.kind==="light"||(!light&&!need&&i===0));
- return `<label class="opt"><input type="checkbox" class="agent" value="${esc(a.id)}" ${on?"checked":""}><div><b>${esc(a.name)}</b><small>${a.found?"已偵測到":BOOT.noAgent?"沒有偵測到":"沒有偵測到任何工具，預設裝給它"}${need?"。需要下載 Node.js（約 40 MB，官方網站，裝在你的使用者資料夾，並在 shell 設定檔加一行路徑）":""}</small></div></label>`}).join("");
+ return `<label class="opt"><input type="checkbox" class="agent" value="${esc(a.id)}" ${on?"checked":""}><div><b>${esc(a.name)}</b><small>${a.found?"已偵測到":BOOT.noAgent?"沒有偵測到":"沒有偵測到任何工具，預設裝給它"}${need?(BOOT.win?"。需要 Node.js：勾選後會用 winget 安裝（官方來源，系統可能跳出授權視窗）":"。需要下載 Node.js（約 40 MB，官方網站，裝在你的使用者資料夾，並在 shell 設定檔加一行路徑）"):""}</small></div></label>`}).join("");
 $(`input[name=up][value="${BOOT.update}"]`).checked=true;
 $("#reopen").textContent=BOOT.reopen;
 const LABEL={ok:["完成","ok"],had:["原本就有","ok"],now:["下載中…","mut"],wait:["等待中","mut"],fail:["沒成功","bad"]};
