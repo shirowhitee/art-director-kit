@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.4.0。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
+> **版本 1.4.1。** 已知限制見下方「已實測與未實測」：Windows 只有一次同事試跑、Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -37,6 +37,14 @@ git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-
 - 之後想加裝，再貼一次同一行即可。
 
 **Windows**：安裝頁還不支援。請下載後在 PowerShell 執行 `.\install.cmd`（不要直接跑 `install.ps1`），用文字選單勾選。
+
+### 只有 ChatGPT（GPT）的人
+
+這個包要裝進「能讀電腦上 skill 資料夾的 AI 工具」。**ChatGPT 的網頁版或桌面版做不到**，裝了也讀不到。用 ChatGPT 帳號的話，請改裝 **OpenAI Codex**（OpenAI 的程式助理，App 或指令列版都可以，登入與方案以 OpenAI 的說明為準），再貼上面那一行安裝。
+
+- 安裝頁會偵測到 Codex，用輕量方式安裝，不需要 Node.js。
+- 電腦上一個支援的工具都偵測不到時，安裝頁不會預先勾選，也不會悄悄裝給別的工具，要自己勾一個。
+- **生圖**：ChatGPT 訂閱不能拿來生圖。可以用免費的 Cloudflare（建議），或另外申請 OpenAI API 金鑰（按用量計費；這個轉接器還沒用真金鑰實測）。Codex 自己能不能生圖，art-director 第一次使用時會自檢，不事先假設。
 
 ## 或者：請 AI 幫你開安裝頁
 
@@ -200,7 +208,7 @@ Windows，或使用者明確要求不要用網頁時：先執行 `bash install.s
 - **LOGO 與文字**：公司與產品的官方 LOGO 一律用官方檔案，不要讓生圖模型畫或重畫；圖上的文字也不交給生圖模型。
 - **第三方 skill 的信任**：清單裡的 skill 是各作者的社群作品，安裝的是倉庫最新版，本包沒有固定版本，部分含腳本。公司內部使用前建議先看過內容，或查 skills.sh 上的安全掃描。
 - **`baoyu-infographic`**：它只接受點陣圖生成後端，而 `art-director` 的 Cloudflare 流程不會被它自動使用，所以放在選用組、不建議一開始就裝。
-- **已實測與未實測**：作者在 macOS 實測過：設定精靈的決定紀錄與各種再次詢問條件、輸入錯誤重來（含真終端機的隱藏輸入）、Antigravity 在 `--sandbox` 模式下生圖與改圖、沒有 Node.js 的環境用輕量方式安裝（結果與 npx 逐檔比對相同）、需要 Node.js 時自動下載並驗證、勾選介面、多 AI 工具安裝、Python 3.9 環境下的後製工具、健檢腳本、自動更新（用本機假倉庫測了 22 種情況，另以真實 GitHub 驗證版本比對）。**尚未實測**：OpenAI 轉接器（沒有金鑰）、Windows（`install.ps1`）、Linux、自動開啟新終端機視窗（組出的指令已檢查，實際開窗需要系統授權）、以及新版 `gen.py` 的實際生圖（Cloudflare 免費額度當天用完，待額度重置後驗證）。
+- **已實測與未實測**：作者在 macOS 實測過：設定精靈的決定紀錄與各種再次詢問條件、輸入錯誤重來（含真終端機的隱藏輸入）、Antigravity 在 `--sandbox` 模式下生圖與改圖、沒有 Node.js 的環境用輕量方式安裝（結果與 npx 逐檔比對相同）、需要 Node.js 時自動下載並驗證、勾選介面、多 AI 工具安裝、Python 3.9 環境下的後製工具、健檢腳本、自動更新（用本機假倉庫測了 22 種情況，另以真實 GitHub 驗證版本比對）。**尚未實測**：OpenAI 轉接器（沒有金鑰）、Windows（`install.ps1`）、Linux、真實的 Codex 環境（只做過「只有 Codex」的隔離測試）、自動開啟新終端機視窗（組出的指令已檢查，實際開窗需要系統授權）、以及新版 `gen.py` 的實際生圖（Cloudflare 免費額度當天用完，待額度重置後驗證）。
 - **`notebook.md`**：裡面的「已驗證」是作者的單次實測，當起點用。你的環境不同，結論不同就直接改寫。
 
 ## 更新與移除

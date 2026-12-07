@@ -1,6 +1,6 @@
 # 新手教學：從下載到第一次生圖
 
-> **版本 1.4.0。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+> **版本 1.4.1。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
 
 整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
 
@@ -19,6 +19,8 @@ git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-
 瀏覽器會打開安裝頁：勾選要的能力與 AI 工具 → 按「開始安裝」→ 照完成頁的「下一步」做。完成頁最後會問要不要串接生圖模型（Antigravity、OpenAI、Cloudflare）；需要金鑰的會開本機表單（申請步驟寫在表單上），金鑰只存在你的電腦，**不要貼進 AI 對話**。
 
 看到安裝頁並裝完的話，下面第 2、3 節可以略過。以下是終端機文字選單的做法（Windows 目前要用這個）。
+
+> **只有 ChatGPT 的話**：ChatGPT 的網頁版或桌面版讀不到電腦上的 skill 資料夾，沒辦法直接用這個包。請先裝 **OpenAI Codex**（OpenAI 的程式助理），再做上面的安裝；安裝頁會偵測到它。生圖不能用 ChatGPT 訂閱，改用免費的 Cloudflare，或另外申請 OpenAI API 金鑰（按用量計費）。
 
 ---
 

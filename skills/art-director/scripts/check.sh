@@ -38,15 +38,18 @@ elif [ -f "$MODEL" ]; then warn "有去背模型但缺 onnxruntime → $PY -m pi
 else warn "沒有去背模型（選用；要去除任意背景才需要，安裝時勾選「去背模型」）"; fi
 
 echo; echo "=== skill 安裝位置 ==="
+ROOTS=".agents/skills .claude/skills .gemini/config/skills .codeium/windsurf/skills .kiro/skills .trae/skills .qwen/skills"
 AD=""
-for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director" "$HERE/.."; do
+for r in $ROOTS; do
+  d="$HOME/$r/art-director"
   [ -f "$d/SKILL.md" ] && { AD="$(cd "$d" && pwd)"; break; }
 done
+[ -n "$AD" ] || { [ -f "$HERE/../SKILL.md" ] && AD="$(cd "$HERE/.." && pwd)"; }
 if [ -n "$AD" ] && [ -f "$AD/scripts/gen.py" ] && [ -f "$AD/scripts/imgtool.py" ]; then ok "art-director 在 $AD"
 else bad "找不到完整的 art-director → 重新執行共享包的 bash install.sh --core"; fi
-N=0; for d in "$HOME/.agents/skills"/* "$HOME/.claude/skills"/*; do
+N=0; for r in $ROOTS; do for d in "$HOME/$r"/*; do
   [ -f "$d/SKILL.md" ] && case "$(basename "$d")" in art-director) ;; *) N=$((N+1));; esac
-done
+done; done
 ok "另外已安裝的 skill 資料夾：約 $N 個（含連結，重複計算）"
 
 echo; echo "=== 腳本自我測試（本機，不耗額度）==="

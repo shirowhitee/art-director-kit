@@ -23,7 +23,17 @@ CFG_DIR="$HOME/.config/art-kit"; CFG="$CFG_DIR/config"; STATE="$CFG_DIR/state"; 
 CACHE="$HOME/.cache/art-kit"; REPO_DIR="$CACHE/repo"; LOCK="$CACHE/lock.d"
 GIT_BASE="${ART_KIT_GIT_BASE:-https://github.com/}"
 KIT_REPO="${ART_KIT_REPO:-shirowhitee/art-director-kit}"
-SKILLS="$HOME/.agents/skills"
+# 各 AI 工具存放 skill 的資料夾（要與 install.sh 的 SKILL_ROOTS 一致）。只選 Antigravity 等工具時，skill 只會在它自己的資料夾，不在 ~/.agents/skills。
+ROOTS=".agents/skills .claude/skills .gemini/config/skills .codeium/windsurf/skills .kiro/skills .trae/skills .qwen/skills"
+real_dirs() { # real_dirs 名稱 [tp]：印出該 skill 在各資料夾的「真實資料夾」（跳過連結）；tp=1 是第三方 skill：~/.claude 只在 Windows（那裡是複製的）才算
+  local r d
+  for r in $ROOTS; do
+    d="$HOME/$r/$1"
+    [ -d "$d" ] && [ ! -L "$d" ] || continue
+    [ "$2" = 1 ] && [ "$r" = ".claude/skills" ] && [ "$WIN" != 1 ] && continue
+    printf '%s\n' "$d"
+  done
+}
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) WIN=1;; *) WIN=0;; esac
 export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=15
 
@@ -136,8 +146,8 @@ else
   if [ "$remote" != "$(state_get __kit__)" ]; then
     if [ -f "$REPO_DIR/skills/art-director/SKILL.md" ]; then
       src="$REPO_DIR/skills/art-director"; changed=0
-      for d in "$SKILLS/art-director" "$HOME/.claude/skills/art-director"; do
-        [ -d "$d" ] && [ ! -L "$d" ] || continue
+      while IFS= read -r d; do
+        [ -n "$d" ] || continue
         if differs "$src" "$d"; then
           changed=1
           if [ "$RUNMODE" = notify ]; then AVAIL="$AVAIL art-director"; break; fi
@@ -147,7 +157,7 @@ else
           ls -1dt "$CACHE"/backup/art-director-* 2>/dev/null | tail -n +4 | while IFS= read -r old; do rm -rf "$old"; done
           replace_dir "$src" "$d" && { [ -n "$keep" ] && cp "$keep" "$d/notebook.md"; }
         fi
-      done
+      done < <(real_dirs art-director)
       ver="$(cat "$REPO_DIR/VERSION" 2>/dev/null)"
       if [ "$RUNMODE" != notify ]; then
         state_set __kit__ "$remote"
@@ -158,7 +168,7 @@ else
   else say "  ✓ 本包已是最新"; fi
 fi
 
-# ---- 2. 第三方 skill（只更新「由本包清單安裝、在 ~/.agents/skills 的真實資料夾」）----
+# ---- 2. 第三方 skill（只更新「由本包清單安裝、在各 AI 工具資料夾裡的真實資料夾」；連結不動）----
 if [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; then
   MANI="$REPO_DIR/manifest.tsv"
   if [ "$RUNMODE" = notify ] && [ ! -f "$MANI" ]; then
@@ -168,7 +178,7 @@ if [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; then
     : > "$TMP/rows"; : > "$TMP/repos"
     while IFS=$'\t' read -r tier group ldir skill repo flags purpose; do
       case "$tier" in '#'*|'') continue;; esac
-      if [ -d "$SKILLS/$ldir" ] && [ ! -L "$SKILLS/$ldir" ]; then
+      if [ -n "$(real_dirs "$ldir" 1)" ]; then
         printf '%s\t%s\t%s\n' "$ldir" "$skill" "$repo" >> "$TMP/rows"; echo "$repo" >> "$TMP/repos"
       fi
     done < "$MANI"
@@ -187,13 +197,19 @@ if [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; then
         [ "$repo" = "$r" ] || continue
         sdir="$(find_skill_dir "$rd" "$skill")"
         [ -n "$sdir" ] || continue
-        if differs "$sdir" "$SKILLS/$ldir"; then
-          if [ "$RUNMODE" = notify ]; then AVAIL="$AVAIL $ldir"; say "  • $ldir 有新版"; continue; fi
-          replace_dir "$sdir" "$SKILLS/$ldir" || { ERRORS="$ERRORS $ldir"; continue; }
-          # Windows 上 Claude Code 的資料夾是複製的，也要一起換
-          [ "$WIN" = 1 ] && [ -d "$HOME/.claude/skills/$ldir" ] && [ ! -L "$HOME/.claude/skills/$ldir" ] && replace_dir "$sdir" "$HOME/.claude/skills/$ldir"
-          UPDATED="$UPDATED $ldir"; TP_UPD=$((TP_UPD+1)); say "  ✓ $ldir 已更新"
-        fi
+        # 同一個 skill 可能在好幾個 AI 工具的資料夾裡各有一份真實資料夾（含 Windows 上 Claude Code 的複製），全部一起換
+        stale=0; failed=0
+        while IFS= read -r d; do
+          [ -n "$d" ] || continue
+          differs "$sdir" "$d" || continue
+          stale=1
+          [ "$RUNMODE" = notify ] && break
+          replace_dir "$sdir" "$d" || failed=1
+        done < <(real_dirs "$ldir" 1)
+        [ "$stale" = 1 ] || continue
+        if [ "$RUNMODE" = notify ]; then AVAIL="$AVAIL $ldir"; say "  • $ldir 有新版"; continue; fi
+        [ "$failed" = 0 ] || { ERRORS="$ERRORS $ldir"; continue; }
+        UPDATED="$UPDATED $ldir"; TP_UPD=$((TP_UPD+1)); say "  ✓ $ldir 已更新"
       done < "$TMP/rows"
       [ "$RUNMODE" = notify ] || state_set "$r" "$h"
     done < "$TMP/repos.u"
@@ -207,7 +223,8 @@ echo "$now" > "$LAST" 2>/dev/null
 PN=""
 if [ "$KIT_NEW" = 1 ]; then   # 本包有更新：看看新版有沒有新的整合項目要問使用者
   PYC="$(command -v python3 || command -v python)"
-  for d in "$SKILLS/art-director" "$HOME/.claude/skills/art-director"; do
+  for r in $ROOTS; do
+    d="$HOME/$r/art-director"
     if [ -n "$PYC" ] && [ -f "$d/scripts/setup.py" ]; then PN="$("$PYC" "$d/scripts/setup.py" --pending --brief 2>/dev/null)"; "$PYC" "$d/scripts/setup.py" --write-launcher >/dev/null 2>&1; break; fi
   done
 fi

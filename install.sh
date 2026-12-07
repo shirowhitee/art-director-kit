@@ -300,6 +300,13 @@ say "=== 2. 選擇要裝進哪些 AI 工具 ==="
 choose_agents
 [ -n "$SEL_AGENTS" ] || SEL_AGENTS="claude-code"
 say "  將安裝到：$SEL_AGENTS"
+if [ -z "$AGENTS_ARG" ] && [ -z "$(detect_agents)" ]; then
+  say "  ⚠ 沒有偵測到可以讀 skill 的 AI 工具（Claude Code、Codex、Cursor、Antigravity…）。上面是預設值，不代表你有裝它。"
+  say "    實際用的是別的工具的話，請裝好它之後重新執行，或用 --agents 指定（見 --detect-agents）。"
+  if [ -d "/Applications/ChatGPT.app" ] || [ -d "$HOME/Applications/ChatGPT.app" ]; then
+    say "    ChatGPT 的網頁版或桌面版讀不到電腦上的 skill 資料夾；用 ChatGPT 帳號的話，請改裝 OpenAI Codex。"
+  fi
+fi
 say
 
 # ---------- 3. 勾選要安裝的 skill ----------
@@ -439,7 +446,14 @@ if ! ask_yes "  開始安裝嗎？"; then say "已取消。"; exit 0; fi
 say
 
 # ---------- 5. 安裝第三方 skill ----------
-installed_anywhere() { [ -e "$HOME/.agents/skills/$1" ] || [ -e "$HOME/.claude/skills/$1" ]; }
+# 各 AI 工具存放 skill 的資料夾（家目錄底下）。npx skills 會把 skill 裝進「你選的工具」自己的資料夾，
+# 例如只選 Antigravity 時只會有 ~/.gemini/config/skills，不會有 ~/.agents/skills。要與 AGENT_DEFS 最後一欄、webinstall.py、update.sh 保持一致。
+SKILL_ROOTS=".agents/skills .claude/skills .gemini/config/skills .codeium/windsurf/skills .kiro/skills .trae/skills .qwen/skills"
+installed_anywhere() { local r; for r in $SKILL_ROOTS; do [ -e "$HOME/$r/$1" ] && return 0; done; return 1; }
+ad_first_dir() { # 印出已安裝的 art-director 資料夾（找不到就印預設位置），給提示文字用
+  local r; for r in $SKILL_ROOTS; do [ -f "$HOME/$r/art-director/scripts/update.sh" ] && { printf '%s' "$HOME/$r/art-director"; return 0; }; done
+  printf '%s' "$HOME/.agents/skills/art-director"
+}
 installed_for_selected() { # 每個選到的工具都看得到才算已安裝
   local a own
   installed_anywhere "$1" || return 1
@@ -534,7 +548,8 @@ if [ "$DRY" = 1 ]; then
   say "  [dry-run] 安裝 $AD_SRC 到 ${SEL_AGENTS}（保留你既有的 notebook.md）"
 else
   KEEP=""
-  for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do
+  for r in $SKILL_ROOTS; do
+    d="$HOME/$r/art-director"
     if [ -f "$d/notebook.md" ] && [ -z "$KEEP" ]; then KEEP="$(mktemp)"; cp "$d/notebook.md" "$KEEP"; fi
   done
   AD_OK=0
@@ -549,7 +564,8 @@ else
   else say "  ✗ 你選的 AI 工具需要 Node.js 才能安裝 art-director。"; fi
   if [ "$AD_OK" = 1 ] && installed_anywhere art-director; then
     if [ -n "$KEEP" ]; then
-      for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do
+      for r in $SKILL_ROOTS; do
+        d="$HOME/$r/art-director"
         [ -d "$d" ] && [ ! -L "$d" ] && cp "$KEEP" "$d/notebook.md"
       done
       rm -f "$KEEP"; say "  已更新，並保留你自己的 notebook.md"
@@ -645,17 +661,19 @@ if [ -n "$AU_MODE" ]; then
       notify) say "  已設定：只在有新版時提醒。";;
       off) say "  已關閉自動更新。";;
     esac
-    say "  之後要改：bash ~/.agents/skills/art-director/scripts/update.sh --config all|kit|notify|off；現在就更新：bash ~/.agents/skills/art-director/scripts/update.sh"
+    AD_HOME="$(ad_first_dir)"
+    say "  之後要改：bash \"$AD_HOME/scripts/update.sh\" --config all|kit|notify|off；現在就更新：bash \"$AD_HOME/scripts/update.sh\""
   fi
 fi
 say
 
 # ---------- 10. 安裝後自我檢查 ----------
-for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do
+for r in $SKILL_ROOTS; do
+  d="$HOME/$r/art-director"
   if [ "$DRY" = 0 ] && [ -n "$PY" ] && [ -f "$d/scripts/setup.py" ]; then "$PY" "$d/scripts/setup.py" --write-launcher >/dev/null 2>&1; break; fi
 done
 if [ "$DRY" = 0 ]; then
-  AD_DIR=""; for d in "$HOME/.agents/skills/art-director" "$HOME/.claude/skills/art-director"; do [ -f "$d/scripts/check.sh" ] && { AD_DIR="$d"; break; }; done
+  AD_DIR=""; for r in $SKILL_ROOTS; do d="$HOME/$r/art-director"; [ -f "$d/scripts/check.sh" ] && { AD_DIR="$d"; break; }; done
   if [ -n "$AD_DIR" ]; then say "=== 10. 安裝後自我檢查 ==="; bash "$AD_DIR/scripts/check.sh" --quick; say; fi
 fi
 
@@ -668,6 +686,6 @@ cat <<'EOF'
        bash ~/.config/art-kit/setup                          （文字版設定精靈；輸入錯了可以重來）
   3. 想讓 AI 看到設計任務就自動用這些 skill：把 RULES-snippet.md 的內容貼進你的 AI 工具的全域指示檔。
   4. 隨時可以檢查一切是否正常：bash install.sh --check（或加 --live 真的生一張小圖）。
-  5. 更新：已設定自動更新的話不用做任何事；手動更新：bash ~/.agents/skills/art-director/scripts/update.sh
+  5. 更新：已設定自動更新的話不用做任何事；手動更新：重新貼一次安裝指令（會先抓最新版），或用上面「之後要改」那行的更新指令。
   6. 完整圖文步驟（開終端機、申請 Cloudflare、第一次使用、常見問題）見 TUTORIAL.md。
 EOF

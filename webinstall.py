@@ -46,12 +46,17 @@ def manifest() -> list:
     return out
 
 
+# 各 AI 工具存放 skill 的資料夾（要與 install.sh 的 SKILL_ROOTS 一致）。只選 Antigravity 等工具時，skill 只會在它自己的資料夾。
+SKILL_ROOTS = (".agents/skills", ".claude/skills", ".gemini/config/skills", ".codeium/windsurf/skills",
+               ".kiro/skills", ".trae/skills", ".qwen/skills")
+
+
 def installed(name: str) -> bool:
-    return any((HOME / base / name).exists() for base in (".agents/skills", ".claude/skills"))
+    return any((HOME / base / name).exists() for base in SKILL_ROOTS)
 
 
 def installed_version() -> str:
-    for base in (".agents/skills", ".claude/skills"):
+    for base in SKILL_ROOTS:
         p = HOME / base / "art-director" / "SKILL.md"
         if p.is_file():
             m = re.search(r'^\s*version:\s*"?([0-9][0-9.]*)', p.read_text("utf8", "replace"), re.M)
@@ -69,8 +74,9 @@ def page_data() -> dict:
         parts = line.split("\t")
         if len(parts) == 4:
             agents.append({"id": parts[0], "name": parts[1], "kind": parts[2], "found": True})
-    if not agents:
-        agents.append({"id": "claude-code", "name": "Claude Code", "kind": "light", "found": False})
+    no_agent = not agents
+    if no_agent:   # 沒有任何能讀 skill 的工具：列出輕量方式支援的三個，全都不預先勾，讓使用者自己決定（不要悄悄裝給一個他沒有的工具）
+        agents = [{"id": i, "name": n, "kind": "light", "found": False} for i, n in (("claude-code", "Claude Code"), ("codex", "OpenAI Codex"), ("cursor", "Cursor"))]
     update, update_set = "kit", False
     cfg = HOME / ".config" / "art-kit" / "config"
     if cfg.is_file():
@@ -85,7 +91,9 @@ def page_data() -> dict:
         kit = "~" + kit[len(str(HOME)):]
     else:
         kit = "'" + kit.replace("'", "'\\''") + "'"
+    chatgpt = any(p.is_dir() for p in (Path("/Applications/ChatGPT.app"), HOME / "Applications" / "ChatGPT.app"))
     return {"skills": skills, "agents": agents, "node": node, "update": update, "reopen": f"bash {kit}/install.sh --web",
+            "noAgent": no_agent, "chatgpt": chatgpt,
             "returning": installed("art-director"), "updateSet": update_set,
             "haveVersion": installed_version(), "version": (KIT / "VERSION").read_text("utf8").strip()}
 
@@ -188,7 +196,7 @@ def validate(body: dict, data: dict):
 
 
 def keyform_script() -> Path:
-    for base in (".agents/skills", ".claude/skills"):
+    for base in SKILL_ROOTS:
         p = HOME / base / "art-director" / "scripts" / "keyform.py"
         if p.is_file():
             return p
@@ -312,7 +320,7 @@ def serve(open_browser: bool) -> int:
                 self._json({"ok": r.returncode == 0})
             elif path == "/update":
                 mode = body.get("mode")
-                script = next((p for p in (HOME / b / "art-director" / "scripts" / "update.sh" for b in (".agents/skills", ".claude/skills")) if p.is_file()), None)
+                script = next((p for p in (HOME / b / "art-director" / "scripts" / "update.sh" for b in SKILL_ROOTS) if p.is_file()), None)
                 if mode not in UPDATE_MODES or script is None:
                     self._json({"error": "更新方式不正確，或還沒安裝本包"}, 400)
                     return
