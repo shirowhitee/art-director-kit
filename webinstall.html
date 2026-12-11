@@ -76,6 +76,14 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 #home .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 4px 0}
 @media(max-width:480px){#htiles{grid-template-columns:repeat(2,minmax(0,1fr))}#hprov b{width:96px}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
+.asset-why li{margin:4px 0}.howto{padding:0;margin:10px 0}.howto ol{margin:8px 0 0;padding-left:22px}.howto li{margin:6px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.crumb{font:13px ui-monospace,Menlo,monospace;word-break:break-all;margin:8px 0}
+.dirs{list-style:none;margin:8px 0;padding:0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.dirs li+li{border-top:1px solid var(--line)}
+.dirs button{display:block;width:100%;text-align:left;font:inherit;background:none;border:0;color:var(--ink);padding:8px 12px;cursor:pointer}
+.dirs button:hover{background:var(--bg)}
+.afield{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.afield input[type=text]{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:200px}
 </style></head><body>
 <section id="pick">
 <header><button class="s" id="tohome" hidden>← 回首頁</button><h1>美術 Skill 安裝</h1><p class="mut">勾選要給 AI 用的能力，然後按<span style="white-space:nowrap">「開始安裝」</span>。<wbr>之後可以再打開這一頁加裝。</p></header>
@@ -98,6 +106,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 </div>
 <h2>4. 額外下載</h2>
 <div class="opts"><label class="opt"><input type="checkbox" id="rmbg"><div><b>去背模型（約 168 MB）</b><small>要把照片背景去掉時才需要，之後也能補裝</small></div></label></div>
+<h2>5. 素材資料夾（選填）</h2>
+<p class="mut">讓 AI 做圖前先到你的資料夾找現成的 LOGO、背景，做完再把能重複用的放回去。</p>
+<div class="opts" style="grid-template-columns:1fr"><div class="opt" style="cursor:default;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>素材資料夾</b><small id="astate">偵測中…</small></div><button class="s" data-open-assets>了解並設定</button></div></div>
 </div>
 <aside aria-live="polite">
 <div class="mut">這次會安裝</div><div class="big"><span id="n"></span> 個</div>
@@ -114,6 +125,9 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <div class="head"><div><h2>Skill 安裝</h2><p class="mut" id="hmore"></p></div><button class="p" id="hadd">加裝 skill</button></div>
 <div id="htiles"></div>
 <p class="mut" style="margin-top:12px">另有美術總監流程（本包自帶，已安裝）。</p>
+</div>
+<div class="sheet">
+<div class="head"><div><h2>素材資料夾</h2><p class="mut" id="hasset">偵測中…</p></div><button class="s" data-open-assets>設定或更換</button></div>
 </div>
 <div class="sheet">
 <div class="head"><div><h2>設定 API／串接生圖</h2><p class="mut">要讓 AI 生圖才需要。</p></div><button class="s" id="hlink">設定或串接</button></div>
@@ -134,6 +148,31 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <section id="link" hidden><div class="panel">
 <div id="slot-link"></div>
 <p style="margin-top:18px"><button class="s" id="backpick">回到安裝清單</button></p>
+</div></section>
+
+<section id="assets" hidden><div class="panel">
+<h1>素材資料夾</h1>
+<p class="mut">選填。不設定也能正常使用，之後隨時可以回來設定或更換。</p>
+<div class="block asset-why"><h2>為什麼要有這個資料夾？</h2>
+<p>AI 做簡報、網頁、影片時，常常需要 LOGO、背景和圖示。沒有素材資料夾的話，它每次都得重新生成，或上網另外找：</p>
+<ul><li>比較慢，而且生圖會用掉額度。</li><li>每次畫出來都不一樣，整份作品的風格會不一致。</li><li>公司 LOGO 容易被畫錯。</li></ul>
+<p>有了它，AI 動手前會先到這裡找現成的；做完把能重複使用的放回去，越用越多。你的官方 LOGO 只會用這裡的原檔，不會重畫。</p></div>
+<details class="howto"><summary>怎麼用（三步）</summary><ol>
+<li><b>選位置。</b>下面可以新建一個（建議放在你的個人資料夾底下，名稱例如「素材庫」），或選你已經有的資料夾。</li>
+<li><b>分類。</b>新建時會自動分好「公司、LOGO類型、網頁、簡報、背景圖、圖示」六個子資料夾和一份說明檔（README.md）。你可以自己增減，原則是依用途分類，不要把檔案全堆在最外層。</li>
+<li><b>平常使用。</b>把常用的 LOGO、背景、截圖丟進對應的子資料夾。之後請 AI 做簡報或網頁時，它會自己先來找；做完會把可重複使用的素材放回去，並在該資料夾記一份「來源.md」（哪個工具、哪一天、提示詞或授權）。客戶的機密資料請不要放進來。</li></ol>
+<p class="mut" style="margin-top:6px">更換位置或選「暫時不用」都不會刪除你的任何檔案。</p></details>
+<div class="block"><h2>目前設定</h2><p id="acur">讀取中…</p>
+<div class="acts"><button class="p" id="apick">選擇現有資料夾</button><button class="s" id="anew">新建資料夾</button><button class="s" id="aoff">暫時不用</button></div></div>
+<div class="block" id="abrowse" hidden>
+<h2 id="abtitle"></h2>
+<div class="crumb" id="acrumb"></div>
+<button class="s" id="aup">↑ 上一層</button>
+<ul class="dirs" id="adirs"></ul>
+<div id="aactions"></div></div>
+<p class="bad" id="aerr" role="alert"></p><p class="ok" id="aok" role="status"></p>
+<details style="padding:0;margin-top:10px"><summary>想放在個人資料夾以外的地方（例如外接硬碟）</summary><p class="mut" style="margin-top:6px">網頁基於安全只能選個人資料夾底下的位置。其他位置請在終端機執行：</p><pre id="acmd"></pre></details>
+<p style="margin-top:18px"><button class="s" id="aback">完成，回去</button></p>
 </div></section>
 
 <section id="done" hidden><div class="panel">
@@ -187,7 +226,7 @@ $(`input[name=up][value="${BOOT.update}"]`).checked=true;
 $("#reopen").textContent=BOOT.reopen;
 const LABEL={ok:["完成","ok"],had:["原本就有","ok"],now:["下載中…","mut"],wait:["等待中","mut"],fail:["沒成功","bad"]};
 let last=null,timer=null;
-function show(s){["home","pick","run","done","link"].forEach(i=>$("#"+i).hidden=i!==s);scrollTo(0,0)}
+function show(s){["home","pick","run","done","link","assets"].forEach(i=>$("#"+i).hidden=i!==s);scrollTo(0,0)}
 const rows=items=>items.map(([n,s])=>`<li><span>${esc(n)}</span><span class="${LABEL[s][1]}">${LABEL[s][0]}</span></li>`).join("");
 async function start(skills){
  $("#err").textContent="";
@@ -257,6 +296,36 @@ async function home(){
  try{const p=await api("/providers"),a=p.antigravity;
   $("#hprov").innerHTML=[["Antigravity",a.cli?"已找到 agy 指令":a.app?"有應用程式，還沒有 agy 指令":"沒偵測到",a.cli],["OpenAI",p.openai.key?"金鑰已設定":"尚未設定",p.openai.key],["Cloudflare",p.cloudflare.key?"金鑰已設定":"尚未設定",p.cloudflare.key]].map(x=>`<li><b>${x[0]}</b><span class="state ${x[2]?"on":""}">${x[1]}</span></li>`).join("")}
  catch(e){$("#hprov").innerHTML=`<li>偵測失敗：${esc(e.message)}</li>`}}
+let AS=null,assetsFrom="pick",br=null,brMode="pick";
+const assetLine=st=>!st||!st.configured?"尚未設定（可以略過，之後隨時補）":!st.enabled?"已設為不使用":st.exists?`已啟用：${st.path}${st.categories&&st.categories.length?"（分類："+st.categories.join("、")+"）":"（還沒有分類子資料夾）"}`:`已設定 ${st.path}，但資料夾現在找不到`;
+function drawAssetState(){const t=assetLine(AS);$("#astate").textContent=t;$("#hasset").textContent=t;$("#acur").textContent=t;$("#aoff").hidden=!(AS&&AS.enabled)}
+async function refreshAssets(){try{AS=await api("/assets")}catch(e){AS=null;$("#aerr").textContent="讀取素材資料夾設定失敗："+e.message}drawAssetState();
+ const sep=BOOT.win?"\\":"/";$("#acmd").textContent=`${BOOT.win?"python":"python3"} "${BOOT.kit}${sep}skills${sep}art-director${sep}scripts${sep}profile.py" assets set --path "<你的路徑>" --create`}
+function openAssets(from){assetsFrom=from;$("#aerr").textContent="";$("#aok").textContent="";$("#abrowse").hidden=true;show("assets");refreshAssets()}
+$$("[data-open-assets]").forEach(b=>b.onclick=()=>openAssets($("#home").hidden?"pick":"home"));
+$("#aback").onclick=()=>assetsFrom==="home"?home():show("pick");
+async function browseTo(path){
+ $("#aerr").textContent="";
+ try{br=await api("/browse",{path})}catch(e){$("#aerr").textContent="打不開這個位置："+e.message;return false}
+ $("#acrumb").textContent=br.path;$("#aup").disabled=!br.parent;
+ $("#adirs").innerHTML=br.dirs.length?br.dirs.map((d,i)=>`<li><button data-dir="${i}">▸ ${esc(d.name)}</button></li>`).join(""):`<li><span class="mut" style="display:block;padding:8px 12px">這裡沒有子資料夾</span></li>`;
+ $("#aactions").innerHTML=brMode==="pick"
+  ?`<div class="afield"><button class="p" id="achoose">選這個資料夾</button><span class="mut">${esc(br.path)}</span></div>`
+  :`<div class="afield"><label>名稱 <input type="text" id="aname" value="素材庫" maxlength="60"></label><button class="p" id="acreate">在這裡建立</button></div><p class="mut" style="margin-top:6px">會在上面這個位置建立，並放好六個分類子資料夾和說明檔。</p>`;
+ return true}
+async function startBrowse(mode){brMode=mode;$("#aok").textContent="";$("#abtitle").textContent=mode==="pick"?"選擇現有資料夾":"新建資料夾：先選要建在哪裡";$("#abrowse").hidden=false;
+ let start="";if(mode==="pick"&&AS&&AS.enabled&&AS.exists)start=AS.path;
+ if(!await browseTo(start)&&start)await browseTo("");
+ $("#abrowse").scrollIntoView({block:"nearest"})}
+$("#apick").onclick=()=>startBrowse("pick");
+$("#anew").onclick=()=>startBrowse("new");
+$("#aup").onclick=()=>br&&br.parent&&browseTo(br.parent);
+function assetDone(r){AS=r.status;drawAssetState();$("#abrowse").hidden=true;$("#aok").textContent="設定好了："+AS.path+"。AI 之後做圖前會先到這裡找。"}
+document.addEventListener("click",async e=>{
+ const d=e.target.closest("[data-dir]");if(d&&br){browseTo(br.dirs[+d.dataset.dir].path);return}
+ if(e.target.id==="achoose"){try{assetDone(await api("/assets/set",{path:br.path}))}catch(err){$("#aerr").textContent="沒有設定成功："+err.message}return}
+ if(e.target.id==="acreate"){try{assetDone(await api("/assets/new",{parent:br.path,name:$("#aname").value}))}catch(err){$("#aerr").textContent="沒有建立成功："+err.message}return}});
+$("#aoff").onclick=async()=>{$("#aerr").textContent="";try{const r=await api("/assets/disable",{});AS=r.status;drawAssetState();$("#abrowse").hidden=true;$("#aok").textContent="已設為不使用。你的資料夾和檔案都沒有動。"}catch(err){$("#aerr").textContent="沒有設定成功："+err.message}};
 $("#hlink").onclick=()=>$("#golink").onclick();
 $("#hadd").onclick=()=>show("pick");
 $("#tohome").onclick=home;
@@ -264,7 +333,7 @@ $("#hquit").onclick=()=>$("#quit").onclick();
 $("#hupdate").onchange=async e=>{const mode=e.target.value;try{await api("/update",{mode});BOOT.update=mode;BOOT.updateSet=true;$(`input[name=up][value="${mode}"]`).checked=true;$("#hmsg").textContent="已儲存"}catch(err){$("#hmsg").textContent="沒有儲存："+err.message}};
 $("#backpick").onclick=()=>BOOT.returning?home():show("pick");
 document.addEventListener("click",e=>{const b=e.target.closest(".say button");if(b){navigator.clipboard?.writeText(b.previousElementSibling.textContent);b.textContent="已複製"}});
-sync();
+sync();refreshAssets();
 if(BOOT.returning){$("#golink").hidden=true;$("#tohome").hidden=false;$("#backpick").textContent="回首頁";$("#agentnote").hidden=false;home()}
 if(!location.protocol.startsWith("file"))api("/status").then(j=>{if(j.state==="running"){show("run");poll()}else if(j.state==="done")finish(j)}).catch(()=>{});
 </script></body></html>

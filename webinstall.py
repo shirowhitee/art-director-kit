@@ -125,7 +125,7 @@ def page_data() -> dict:
     chatgpt = any(p.is_dir() for p in (Path("/Applications/ChatGPT.app"), HOME / "Applications" / "ChatGPT.app"))
     return {"skills": skills, "agents": agents, "node": node, "update": update, "reopen": reopen, "win": IS_WIN,
             "noAgent": no_agent, "chatgpt": chatgpt,
-            "returning": installed("art-director"), "updateSet": update_set,
+            "kit": str(KIT), "returning": installed("art-director"), "updateSet": update_set,
             "haveVersion": installed_version(), "version": (KIT / "VERSION").read_text("utf8").strip()}
 
 
@@ -255,6 +255,81 @@ def run_script(args: list):
     return subprocess.run([sys.executable] + args, capture_output=True, text=True, encoding="utf8", errors="replace", stdin=subprocess.DEVNULL, timeout=60)
 
 
+BAD_NAME_CHARS = set('\\/:*?"<>|')
+SKIP_AT_HOME = {"Library", "AppData", "Applications"}   # 家目錄底下對挑素材沒用、又很長的資料夾，瀏覽時略過
+
+
+def inside_home(p: Path) -> bool:
+    try:
+        p.resolve().relative_to(HOME.resolve())
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+def load_profile():
+    spec = importlib.util.spec_from_file_location("art_profile", SCRIPTS / "profile.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def asset_status() -> dict:
+    mod = load_profile()
+    st = mod.get_assets_status()
+    st.update({"home": str(HOME.resolve()), "suggest": str(HOME.resolve() / "素材庫"), "defaultDirs": list(mod.DEFAULT_ASSET_DIRS)})
+    return st
+
+
+def browse(raw: str) -> dict:
+    """列出某個資料夾底下的子資料夾。只允許家目錄以內，只回傳資料夾名稱。"""
+    p = Path(raw).expanduser() if raw else HOME
+    try:
+        p = p.resolve()
+    except OSError:
+        raise ValueError("路徑不正確")
+    if not inside_home(p) or not p.is_dir():
+        raise ValueError("只能瀏覽你個人資料夾底下的位置")
+    home = HOME.resolve()
+    dirs = []
+    try:
+        for e in sorted(os.scandir(p), key=lambda x: x.name.lower()):
+            if e.name.startswith(".") or (p == home and e.name in SKIP_AT_HOME):
+                continue
+            try:
+                if e.is_dir() and inside_home(Path(e.path)):
+                    dirs.append({"name": e.name, "path": str(p / e.name)})
+            except OSError:
+                continue
+            if len(dirs) >= 500:
+                break
+    except PermissionError:
+        raise ValueError("沒有權限開啟這個資料夾")
+    return {"path": str(p), "parent": None if p == home else str(p.parent), "dirs": dirs, "home": str(home), "truncated": len(dirs) >= 500}
+
+
+def clean_name(name) -> str:
+    n = name.strip() if isinstance(name, str) else ""
+    if not n or len(n) > 60 or n in (".", "..") or n.startswith(".") or n.endswith(".") or any(c in BAD_NAME_CHARS or ord(c) < 32 for c in n):
+        return ""
+    return n
+
+
+def asset_set(path: str, create: bool = False):
+    """把素材資料夾路徑寫進設定（skill 之後都讀這個設定，不寫死路徑）。回傳 (ok, 訊息)。"""
+    p = Path(path)
+    if not p.is_absolute() or not inside_home(p.parent if create else p):
+        return False, "只能選你個人資料夾底下的位置"
+    if create:
+        if p.exists():
+            return False, "這個名稱已經有東西了，請換一個名稱"
+    elif not p.is_dir():
+        return False, "找不到這個資料夾"
+    args = [str(SCRIPTS / "profile.py"), "assets", "set", "--path", str(p)] + (["--create"] if create else [])
+    r = run_script(args)
+    return r.returncode == 0, (r.stdout.strip() or r.stderr.strip())[-300:]
+
+
 def serve(open_browser: bool) -> int:
     token = secrets.token_urlsafe(24)
     job = Job()
@@ -304,6 +379,11 @@ def serve(open_browser: bool) -> int:
                 self._send(200, html.encode("utf8"), "text/html")
             elif path == "/status":
                 self._json(job.snapshot())
+            elif path == "/assets":
+                try:
+                    self._json(asset_status())
+                except Exception as e:
+                    self._json({"error": f"讀取素材資料夾設定失敗：{type(e).__name__}"}, 500)
             elif path == "/providers":
                 try:
                     self._json(providers())
@@ -360,6 +440,26 @@ def serve(open_browser: bool) -> int:
                     self._json({"ok": True})
                 else:
                     self._json({"error": "設定沒有寫入"}, 500)
+            elif path == "/browse":
+                try:
+                    self._json(browse(body.get("path") or ""))
+                except ValueError as e:
+                    self._json({"error": str(e)}, 400)
+            elif path == "/assets/set":
+                ok, msg = asset_set(str(body.get("path") or ""))
+                self._json({"ok": ok, "message": msg, "status": asset_status()} if ok else {"error": msg}, 200 if ok else 400)
+            elif path == "/assets/new":
+                parent, name = Path(str(body.get("parent") or "")), clean_name(body.get("name"))
+                if not name:
+                    self._json({"error": "資料夾名稱不能空白，也不能含 \\ / : * ? \" < > |"}, 400)
+                elif not parent.is_dir():
+                    self._json({"error": "找不到要建立在哪個位置"}, 400)
+                else:
+                    ok, msg = asset_set(str(parent.resolve() / name), create=True)
+                    self._json({"ok": ok, "message": msg, "status": asset_status()} if ok else {"error": msg}, 200 if ok else 400)
+            elif path == "/assets/disable":
+                r = run_script([str(SCRIPTS / "profile.py"), "assets", "disable"])
+                self._json({"ok": r.returncode == 0, "status": asset_status()})
             elif path == "/reset":
                 if not job.reset():
                     self._json({"error": "還在安裝中"}, 409)

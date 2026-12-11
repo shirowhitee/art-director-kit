@@ -174,6 +174,8 @@ def make_ctx(host):
 
 
 # ---------------- 指令 ----------------
+DEFAULT_ASSET_DIRS = ("公司", "LOGO類型", "網頁", "簡報", "背景圖", "圖示")   # 新建素材資料夾時預先建立的第一層分類
+
 ASSET_README_TEMPLATE = """# 通用素材庫
 
 做網站、簡報、影片、提案時共用的視覺與影音素材。可由人工與 AI 共同維護與寫入。
@@ -187,6 +189,7 @@ ASSET_README_TEMPLATE = """# 通用素材庫
 - `網頁/`：網站常用背景、Hero 情境圖、元件截圖
 - `簡報/`：簡報封面、章節底圖、通用圖示
 - `背景圖/`：可跨專案重用的純淨背景、材質、紋理
+- `圖示/`：通用圖示、示意圖元件
 
 ## 使用與維護原則
 
@@ -494,12 +497,14 @@ def cmd_assets(a):
                 if not os.path.exists(readme):
                     with open(readme, "w", encoding="utf8") as f:
                         f.write(ASSET_README_TEMPLATE)
+                for d in DEFAULT_ASSET_DIRS:
+                    os.makedirs(os.path.join(p, d), exist_ok=True)
                 created = True
             else:
                 print(f"⚠ 路徑尚不存在：{p}（若確定要建立資料夾與初始 README.md，請加 --create）")
         save("assets.json", {"enabled": True, "path": p, "updated_at": time.strftime("%Y-%m-%d %H:%M")})
         append_growth(f"[setup] 設定通用素材資料夾：{p}" + ("（新建）" if created else ""))
-        print(f"已設定通用素材資料夾：{p}" + ("（已建立資料夾與初始 README.md）" if created else ""))
+        print(f"已設定通用素材資料夾：{p}" + ("（已建立資料夾、六個分類子資料夾與初始 README.md）" if created else ""))
 
 
 def cmd_show(a):
