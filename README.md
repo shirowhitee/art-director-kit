@@ -1,6 +1,6 @@
 # 美術 Skill 共享包
 
-> **版本 1.6.0。** 已知限制見下方「已實測與未實測」：Windows 網頁版剛加入、尚未在真的 Windows 實測；Linux 與 OpenAI 轉接器尚未實測。
+> 版本號看 [VERSION](VERSION)。已知限制見下方「已實測與未實測」：Windows 網頁版剛加入、尚未在真的 Windows 實測；Linux 與 OpenAI 轉接器尚未實測。
 > 作者：Benny Lin　｜　遇到問題請聯絡：benny940718@gmail.com
 > 授權：**僅限個人使用，不得複製或轉散布**，詳見 [LICENSE.md](LICENSE.md)。
 
@@ -15,6 +15,25 @@
 - **新手教學。** 從開終端機、下載、申請免費 Cloudflare 帳號到第一次生圖，見 **[TUTORIAL.md](TUTORIAL.md)**。
 
 第三方 skill 都是從各作者的 GitHub 倉庫安裝，本包不轉載它們的內容。
+
+## 開始之前：要先有什麼
+
+這個包是用**指令**安裝的，所以電腦要先有下面這些。沒有的話，安裝指令會跑不起來。
+
+1. **一個能讀 skill 資料夾的 AI 工具（命令列版或桌面版皆可）**：[Claude Code](https://code.claude.com/docs/en/quickstart)、[OpenAI Codex](https://developers.openai.com/codex/cli)、[Cursor](https://cursor.com/download) 等。ChatGPT 或 Claude 的網頁聊天視窗讀不到電腦上的資料夾，沒辦法用。安裝方式以各家官方頁面為準。
+2. **終端機**：macOS 用內建的「終端機」，Windows 用 PowerShell。
+3. **git**（必要）和 **Python 3.8 以上**（必要）。在終端機貼下面兩行，有顯示版本號就代表有：
+
+```bash
+git --version
+python3 --version
+```
+
+Windows 的第二行改成 `python --version`。如果跳出「找不到指令」：
+
+- macOS：第一次用 git 時系統會問要不要安裝「命令列開發人員工具」，按「安裝」，裝完再試一次。
+- Windows：`winget install --id Git.Git -e` 裝 git，`winget install --id Python.Python.3.12 -e` 裝 Python，裝完**關掉 PowerShell 重開**。
+- 不確定怎麼辦：把這段貼給任何 AI 聊天視窗，請它一步一步帶你裝。
 
 ## 安裝：貼一行，用網頁勾選
 
@@ -74,6 +93,8 @@ AI 必須是**能在你電腦上執行指令**的版本（例如 Claude Code）�
 ```
 git clone -q https://github.com/shirowhitee/art-director-kit.git ~/art-director-kit 2>/dev/null || git -C ~/art-director-kit pull -q --ff-only; bash ~/art-director-kit/install.sh --web
 ```
+
+**先檢查前置條件，再安裝。** 在使用者電腦上執行 `git --version` 與 `python3 --version`（Windows：`python --version`，沒有就試 `py --version`）。缺 git 或 Python 時：先用一句話告訴使用者缺什麼、要怎麼裝，**得到同意才裝**；macOS 缺 git 時系統會跳出安裝視窗，請使用者按「安裝」並等它完成；Windows 用 `winget install --id Git.Git -e`、`winget install --id Python.Python.3.12 -e`，裝完要請使用者關掉 PowerShell 重開才找得到。不要用 `sudo`，不要替使用者下載或執行官方管道以外的安裝腳本。如果你自己是聊天版、沒辦法在使用者電腦執行指令，不要嘗試安裝；把上面「開始之前：要先有什麼」整段和安裝那一行交給使用者，並告訴他需要先裝一個能讀 skill 資料夾的 AI 工具（Claude Code、OpenAI Codex、Cursor），官方安裝頁連結都在那一段。
 
 做得到的話（macOS／Linux）：
 

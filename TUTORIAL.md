@@ -1,12 +1,22 @@
 # 新手教學：從下載到第一次生圖
 
-> **版本 1.6.0。**作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
+> 作者：Benny Lin｜問題請聯絡 benny940718@gmail.com｜僅限個人使用，不得複製或轉散布（見 [LICENSE.md](LICENSE.md)）。
 
 整個流程約 15 到 20 分鐘，其中申請 Cloudflare 約 5 分鐘。你只需要會複製貼上，其餘由安裝腳本處理，而且**它會先告訴你要下載什麼、多大**。
 
 流程總覽：**開終端機 → 下載 → 執行安裝 → 申請 Cloudflare 並取得兩串密碼 → 貼進去 → 第一次使用**
 
 ---
+
+## 開始之前：先確認這三樣
+
+安裝是用指令跑的，電腦要先有：
+
+1. **一個能讀 skill 資料夾的 AI 工具**：[Claude Code](https://code.claude.com/docs/en/quickstart)、[OpenAI Codex](https://developers.openai.com/codex/cli)、[Cursor](https://cursor.com/download) 等，安裝方式看各家官方頁面。ChatGPT 或 Claude 的網頁聊天視窗讀不到電腦上的資料夾，不能用。
+2. **git**。
+3. **Python 3.8 以上**。
+
+在終端機貼 `git --version` 和 `python3 --version`（Windows 第二個用 `python --version`），兩個都有顯示版本號就可以往下。找不到指令的話：macOS 會自動問你要不要安裝開發人員工具，按「安裝」；Windows 用 `winget install --id Git.Git -e` 和 `winget install --id Python.Python.3.12 -e`，裝完關掉 PowerShell 重開。不確定怎麼辦，把這一段貼給任何 AI 聊天視窗，請它帶你一步一步裝。
 
 ## 0. 最簡單：貼一行，用網頁安裝
 
