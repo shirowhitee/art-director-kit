@@ -168,6 +168,27 @@ else
   else say "  ✓ 本包已是最新"; fi
 fi
 
+# ---- 1b. 本包附帶的 skill（manifest 裡 repo 欄為 kit:名稱；內容跟著本包走）----
+if [ -n "$remote" ] && [ -f "$REPO_DIR/manifest.tsv" ] && { [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; }; then
+  while IFS=$'\t' read -r tier group ldir skill repo flags purpose; do
+    case "$repo" in kit:*) ;; *) continue;; esac
+    ksrc="$REPO_DIR/skills/${repo#kit:}"
+    [ -f "$ksrc/SKILL.md" ] || continue
+    kstale=0; kfail=0
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      differs "$ksrc" "$d" || continue
+      kstale=1
+      [ "$RUNMODE" = notify ] && break
+      replace_dir "$ksrc" "$d" || kfail=1
+    done < <(real_dirs "$ldir" 1)
+    [ "$kstale" = 1 ] || continue
+    if [ "$RUNMODE" = notify ]; then AVAIL="$AVAIL $ldir"; say "  • $ldir 有新版"; continue; fi
+    [ "$kfail" = 0 ] || { ERRORS="$ERRORS $ldir"; continue; }
+    UPDATED="$UPDATED $ldir"; say "  ✓ $ldir 已更新"
+  done < "$REPO_DIR/manifest.tsv"
+fi
+
 # ---- 2. 第三方 skill（只更新「由本包清單安裝、在各 AI 工具資料夾裡的真實資料夾」；連結不動）----
 if [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; then
   MANI="$REPO_DIR/manifest.tsv"
@@ -178,6 +199,7 @@ if [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; then
     : > "$TMP/rows"; : > "$TMP/repos"
     while IFS=$'\t' read -r tier group ldir skill repo flags purpose; do
       case "$tier" in '#'*|'') continue;; esac
+      case "$repo" in kit:*) continue;; esac
       if [ -n "$(real_dirs "$ldir" 1)" ]; then
         printf '%s\t%s\t%s\n' "$ldir" "$skill" "$repo" >> "$TMP/rows"; echo "$repo" >> "$TMP/repos"
       fi

@@ -7,7 +7,7 @@
 給 AI 程式助理用的美術工具組。一次裝好設計、簡報、網站設計、影片相關的 skill，再加上一套「自己規劃要哪些圖、用免費模型生圖、後製合成」的流程（`art-director`）。
 
 - **不只支援 Claude。** 安裝時可以選要裝進哪些 AI 工具：Claude Code、OpenAI Codex、Cursor、Gemini CLI、GitHub Copilot、Windsurf 等約 70 種（由 `npx skills` 支援）。
-- **安裝時勾選要哪些。** 共 36 個第三方 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
+- **安裝時勾選要哪些。** 共 36 個第三方 skill 加 1 個本包自帶的選配 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
 - **不一定要 Node.js。** 用 Claude Code、Codex、Cursor 時，預設用輕量方式（git 直接下載），不需要、也不會下載 Node.js；只有選了其他 AI 工具才需要，那時會先問你。安裝前會列出「這次會下載什麼、多大」，你同意才開始。
 - **安裝精靈與決定紀錄。** 掃描你的電腦後，由**你決定**要納入哪些整合項目（Antigravity、Gemini、OpenAI、Cloudflare、素材資料夾、去背模型…）、要不要下載，並記住你的決定；只有「新偵測到相關軟體」「改版後新增項目」「稍後到期」時才會再問。**輸入錯了不會結束，可以一直重來。** 隨時用 `bash ~/.config/art-kit/setup` 重新開啟，不用問 AI。精靈不會替你執行網路上的腳本，只顯示官方指令讓你看過再自己執行。
 - **自我檢查。** `bash install.sh --check` 逐項確認元件、skill、腳本與 Cloudflare 憑證是否正常。
@@ -156,6 +156,7 @@ Windows（你能在 PowerShell 執行指令時）：下載到 `$HOME\art-directo
 | skill | 用途 | 來源 |
 |---|---|---|
 | `motion-design` | 動畫的時長、緩動曲線、進出場編排原則（純文字，無腳本） | [LottieFiles/motion-design-skill](https://github.com/LottieFiles/motion-design-skill) |
+| `layered-scene` | 層次感動畫：場景分成多層、鏡頭推進時各層以不同速度與方向動；輸出網頁（CSS 3D）或 PowerPoint（Morph）；含漫畫風首頁／章節標題頁樣板 | 本包自帶（見下） |
 
 **影片**（組名 `video`）
 
@@ -208,6 +209,15 @@ Windows（你能在 PowerShell 執行指令時）：下載到 `$HOME\art-directo
 - **動畫與影片流程**：拆解參考 → 選定風格 → 製作 → 配樂與字幕 → 匯出，附已實測的 ffmpeg 配方（轉場、混音、匯出 MP4），以及社群常見的 16 項 AI 動畫工具的評估。
 - **素材搜尋**：`openverse.py` 從 Openverse 找開放授權的音樂、音效與圖片，下載時把授權與署名文字記進 `來源.md`。
 - **筆記**：`notebook.md` 是會自己成長的經驗筆記，AI 每次做完任務會把實測過的技術發現寫進去。
+
+### 本包自帶的選配 skill：`layered-scene`（層次感動畫）
+
+放在 `skills/layered-scene/`，**不是預設勾選**，要用再在安裝頁勾選（動態設計組）。安裝時直接從本包複製，不需要網路；之後的自動更新會跟著本包更新它。
+
+- **兩條路線**：多張透明 PNG 圖層（分層生成或去背補背景）組成網頁或 PowerPoint；或用 CSS／SVG 程式畫圖層的漫畫風樣板，做簡報式網頁的首頁與章節標題頁（不需要任何圖）。
+- **不需要 Nano Banana 3**：圖層可以用 art-director 的生圖與去背取得；有能一張拆多層的工具時也可以接上。
+- **動畫編排**：進場編排、步驟切換的橫移與轉角、常駐微動，時間表與驗證方法在 `references/choreography.md`。
+- **腳本**：`scripts/layered.py`（`key` 去背、`check` 檢查、`web` 輸出網頁、`pptx` 輸出 PowerPoint、`scaffold` 複製樣板）。其中 `pptx` 需要另外安裝 `pptx-animate` skill 才能寫入 Morph 換頁，本包沒有附。
 
 ## 工具與前置條件
 

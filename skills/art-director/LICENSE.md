@@ -13,7 +13,7 @@
 
 ## 適用範圍
 
-本條款只涵蓋由 Benny Lin 撰寫的內容：`art-director`（含腳本與參考文件）、`install.sh`、`setup-cloudflare.sh`、`manifest.tsv`、`CLAUDE-snippet.md`、`README.md`。
+本條款只涵蓋由 Benny Lin 撰寫的內容：`art-director`（含腳本與參考文件）、`layered-scene`（含腳本、樣板與參考文件）、`install.sh`、`setup-cloudflare.sh`、`manifest.tsv`、`CLAUDE-snippet.md`、`README.md`。
 
 安裝腳本會從各作者的倉庫下載第三方 skill。它們不屬於本包，各自依其作者的授權與條款使用，本條款不涵蓋也不改變它們。去背模型 `u2net.onnx` 由使用者自行從原始來源下載，其授權為 Apache-2.0。
 

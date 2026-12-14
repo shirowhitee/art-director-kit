@@ -412,13 +412,16 @@ say "=== 3. 選擇要安裝的 skill ==="
 if [ "$CORE_ONLY" = 0 ]; then apply_flags; fi
 if [ "$CORE_ONLY" = 0 ] && [ "$ALL" = 0 ] && [ -z "$WITH" ] && [ -z "$SKILLS_ARG" ] && [ "$YES" = 0 ] && is_tty; then choose_skills; fi
 [ "$RMBG" = 1 ] && IT_CHK[$RMBG_IDX]=1
-cnt=0; REPOS=""
+cnt=0; NKIT=0; REPOS=""
 for ((i=0;i<NSK;i++)); do
-  if [ "${IT_CHK[$i]}" = 1 ]; then cnt=$((cnt+1)); echo "$REPOS" | grep -qx "${IT_REPO[$i]}" || REPOS="$REPOS
-${IT_REPO[$i]}"; fi
+  if [ "${IT_CHK[$i]}" = 1 ]; then
+    cnt=$((cnt+1))
+    case "${IT_REPO[$i]}" in kit:*) NKIT=$((NKIT+1));; *) echo "$REPOS" | grep -qx "${IT_REPO[$i]}" || REPOS="$REPOS
+${IT_REPO[$i]}";; esac
+  fi
 done
 NREPO="$(printf '%s\n' "$REPOS" | grep -c .)"
-say "  已選 $cnt 個第三方 skill，加上 art-director。"
+say "  已選 $cnt 個 skill（其中 $NKIT 個是本包自帶），加上 art-director。"
 say
 
 # ---------- 4. 決定安裝方式，並列出這次會下載的東西 ----------
@@ -440,7 +443,7 @@ case "$MODE" in
 esac
 if [ "$MODE" = npx ] && [ "$HAVE_NODE" = 0 ]; then say "  ⚠ 你的電腦沒有 Node.js，而你選的 AI 工具（或 --npx）需要它，所以會先下載安裝 Node.js。"; fi
 say "  這次可能會下載："
-[ "$cnt" -gt 0 ] && say "    • 第三方 skill：$cnt 個，來自 $NREPO 個 GitHub 倉庫（純文字與腳本，每個倉庫約數 MB）"
+[ "$((cnt-NKIT))" -gt 0 ] && say "    • 第三方 skill：$((cnt-NKIT)) 個，來自 $NREPO 個 GitHub 倉庫（純文字與腳本，每個倉庫約數 MB）"
 [ "$MODE" = npx ] && [ "$HAVE_NODE" = 0 ] && say "    • Node.js 約 40 MB（官方網站，驗證 SHA256，裝在你的使用者資料夾，不需要管理員密碼）"
 if [ -z "$PY" ] || ! "$PY" -c "import PIL, numpy" >/dev/null 2>&1; then say "    • Python 套件 Pillow、numpy（約數十 MB，pip 下載）"; fi
 [ "${IT_CHK[$RMBG_IDX]}" = 1 ] && say "    • 去背模型 u2net 約 168 MB，另外還有 Python 套件 onnxruntime（約數十 MB）"
@@ -521,18 +524,38 @@ direct_install() { # direct_install ldir skill repo
   rm -rf "$HOME/.agents/skills/$ldir"; cp -R "$sdir" "$HOME/.agents/skills/$ldir" || return 1
   link_for_claude "$ldir"
 }
-say "=== 5. 安裝第三方 skill（來源：各作者的 GitHub 倉庫）==="
+kit_install() { # kit_install ldir 本包內的資料夾名 → 從本包複製（不需要網路、git）
+  local ldir="$1" name="$2" sdir="$KIT/skills/$2" log
+  [ -d "$sdir" ] || { say "    ✗ 本包裡找不到 skills/$name"; return 1; }
+  if agents_light_ok; then
+    mkdir -p "$HOME/.agents/skills"; rm -rf "$HOME/.agents/skills/$ldir"
+    cp -R "$sdir" "$HOME/.agents/skills/$ldir" && link_for_claude "$ldir"
+  elif node_ok; then
+    log="$(mktemp)"; ( cd "$HOME" && eval "npx --yes skills add \"$sdir\" -g -a $SEL_AGENTS -y" ) </dev/null >"$log" 2>&1; local rc=$?
+    [ "$rc" = 0 ] || tail -5 "$log" | sed 's/^/      /'; rm -f "$log"; return $rc
+  else say "    ✗ 你選的 AI 工具需要 Node.js 才能安裝。"; return 1; fi
+}
+say "=== 5. 安裝第三方 skill（來源：各作者的 GitHub 倉庫；標「本包自帶」的直接從本包複製）==="
 OK=0; SKIP=0; FAIL=0; FAILED=""; LOG_FILE="$(mktemp)"
 [ "$MODE" = light ] && CACHE_DIR="$(mktemp -d)"   # 輕量方式：同一個倉庫只 clone 一次
-if [ "$cnt" -gt 0 ] && [ "$HAVE_GIT" = 0 ]; then
-  say "  ✗ 沒有 git，無法下載第三方 skill。請先安裝 git 再重新執行；這次只會安裝 art-director。"
-  cnt=0
+NOGIT=0
+if [ "$((cnt-NKIT))" -gt 0 ] && [ "$HAVE_GIT" = 0 ]; then
+  say "  ✗ 沒有 git，無法下載第三方 skill。請先安裝 git 再重新執行；這次只會安裝 art-director" "${NKIT:+和本包自帶的 skill}。"
+  NOGIT=1
 fi
 for ((i=0;i<NSK;i++)); do
   [ "$cnt" -gt 0 ] || break
   [ "${IT_CHK[$i]}" = 1 ] || continue
   ldir="${IT_LDIR[$i]}"
+  case "${IT_REPO[$i]}" in kit:*) ISKIT=1;; *) ISKIT=0;; esac
+  [ "$ISKIT" = 0 ] && [ "$NOGIT" = 1 ] && continue
   if [ "$FORCE" = 0 ] && installed_for_selected "$ldir"; then say "  略過 ${ldir}（已安裝；要重裝請加 --force）"; SKIP=$((SKIP+1)); continue; fi
+  if [ "$ISKIT" = 1 ]; then
+    if [ "$DRY" = 1 ]; then say "  [dry-run] 從本包複製 skills/${IT_REPO[$i]#kit:} → ~/.agents/skills/$ldir"; continue; fi
+    say "  安裝 $ldir  ←  本包自帶"
+    if kit_install "$ldir" "${IT_REPO[$i]#kit:}" && installed_anywhere "$ldir"; then say "    OK"; OK=$((OK+1)); else FAIL=$((FAIL+1)); FAILED="$FAILED $ldir"; fi
+    continue
+  fi
   if [ "$MODE" = light ]; then
     if [ "$DRY" = 1 ]; then say "  [dry-run] git clone --depth 1 https://github.com/${IT_REPO[$i]}.git → 取出「${IT_SKILL[$i]}」→ ~/.agents/skills/$ldir"; continue; fi
     say "  安裝 $ldir  ←  ${IT_REPO[$i]}"

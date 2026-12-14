@@ -198,7 +198,7 @@ pre{white-space:pre-wrap;word-break:break-all;background:var(--bg);border-radius
 <script>
 const BOOT=/*DATA*/null;
 const DATA=BOOT.skills;
-const G=[["art","美術與品牌","LOGO、插圖、海報","#e0457b"],["ppt","簡報","做 PowerPoint 檔","#e8762c"],["web","網站設計","網頁介面、審查、搜尋引擎優化（SEO）","#2f6fdb"],["motion","動態設計","動畫的節奏與轉場原則","#8a53d6"],["video","影片","用程式做影片、剪輯、字幕","#c4332f"],["diagrams","圖表","流程圖、系統架構圖","#12897e"],["game","遊戲美術","像素圖、遊戲介面與手感","#5a8f22"],["misc","其他設計","資訊圖表、手機 App 介面","#7a6a55"]];
+const G=[["art","美術與品牌","LOGO、插圖、海報","#e0457b"],["ppt","簡報","做 PowerPoint 檔","#e8762c"],["web","網站設計","網頁介面、審查、搜尋引擎優化（SEO）","#2f6fdb"],["motion","動態設計","動畫節奏、轉場與層次感動畫","#8a53d6"],["video","影片","用程式做影片、剪輯、字幕","#c4332f"],["diagrams","圖表","流程圖、系統架構圖","#12897e"],["game","遊戲美術","像素圖、遊戲介面與手感","#5a8f22"],["misc","其他設計","資訊圖表、手機 App 介面","#7a6a55"]];
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 $("#groups").innerHTML=G.map(([g,name,desc,c])=>{const it=DATA.filter(d=>d.g===g);return `<div class="group" style="--c:${c}"><div class="chip"></div><div><div class="ghead"><label><input type="checkbox" data-group="${g}"><div><strong>${name}</strong><div class="mut">${desc}</div></div></label><span class="count" data-count="${g}"></span></div><details><summary>看這組的 ${it.length} 個項目</summary>${it.map(d=>`<label class="sk"><input type="checkbox" data-g="${g}" data-core="${d.tier==="core"}" value="${d.id}" ${d.tier==="core"?"checked":""}><div><code>${d.id}</code>${d.have?' <small class="ok">已安裝</small>':""}<span>${d.d}</span></div></label>`).join("")}</details></div></div>`}).join("");
 const newAgent=()=>$$("input.agent").some(x=>x.checked&&!x.defaultChecked);

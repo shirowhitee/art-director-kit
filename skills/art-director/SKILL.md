@@ -4,7 +4,7 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "1.6.1"
+  version: "1.7.0"
   status: 已知限制見 README
   contact: benny940718@gmail.com
 ---
@@ -116,6 +116,7 @@ python3 $A/openverse.py search --type audio --q "ambient"                 # 找�
 - `references/prompting.md`：怎麼向模型提要求。
 - `references/video.md`：從靜態圖與素材做影片鏡頭；整支片用程式碼合成時的流程與交付驗收（搭配 make-the-film）。
 - `references/animation.md`：動畫與影片的完整流程、已驗證的配方、社群 16 項工具的評估。
+- `layered-scene`（本包自帶的選配 skill，安裝頁勾選）：層次感動畫。場景拆成最遠到最近的多層，網頁或 PowerPoint 做視差推進；圖層用本 skill 的生圖與去背取得。有裝才用，沒裝就略過。
 - `scripts/`：`profile.py` 與 `resources.json`（資源自檢與媒合）、`verify_models.py`（驗證你帳號上各生圖模型的實際行為，會耗額度）、`gen.py`、`imgtool.py`、`bench.py`、`openverse.py`、`scenes.py`（量參考影片的轉場）。
 
 ## 作者與授權

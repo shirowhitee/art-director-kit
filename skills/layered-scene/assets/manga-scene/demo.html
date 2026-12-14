@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分層場景樣板</title><link rel="stylesheet" href="scene.css"></head>
+<body><main class="stage" id="stage"></main>
+<script src="scene.js"></script>
+<script>
+  /* 改這裡：文字、章節、步驟數。→／空白／點擊＝下一步，←＝上一步 */
+  LayerScene.play(document.getElementById('stage'), [
+    { steps: 1, html: LayerScene.cover({ eyebrow: 'WORKSHOP · 30 MIN', line1: '從一句話開始，', line2: '到一整套交付', extra: '這裡放副標' }) },
+    { steps: 1, html: LayerScene.chapter({ num: '01', eyebrow: 'CASE 01', title: '第一章的名稱', items: ['重點一', '重點二', '重點三'] }) },
+  ]);
+</script></body></html>
