@@ -4,7 +4,7 @@ description: 美術總監工作流。做網站、簡報、影片、產品頁、�
 license: 專有授權，僅限個人使用，不得複製或轉散布（見 LICENSE.md）
 metadata:
   author: Benny Lin
-  version: "1.7.0"
+  version: "1.7.1"
   status: 已知限制見 README
   contact: benny940718@gmail.com
 ---

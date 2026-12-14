@@ -51,9 +51,16 @@
       <div class="l-agenda">${(o.items || []).map((t) => `<span class="tag"><span>${esc(t)}</span></span>`).join('')}</div>
     </div>`, o.flat || '');
 
+  /* 內容頁：背景極輕微動（.calm），標題小、內容區留給文字與圖。body 放你的 HTML */
+  const content = (o) => layers(`
+    <div class="lay-l z-main">
+      <header class="c-head"><span class="slab"><span class="zh-heavy">${esc(o.title)}</span></span><span class="latin c-eyebrow">${esc(o.eyebrow || '')}</span></header>
+      <div class="c-body">${o.body || ''}</div>
+    </div>`, o.flat || '');
+
   /* 最小播放器：scenes = [{html, steps}]，方向鍵／空白／滑鼠點擊推進 */
   function play(stage, scenes) {
-    const els = scenes.map((s) => { const e = document.createElement('section'); e.className = 'scene'; e.hidden = true; e.innerHTML = s.html; stage.appendChild(e); e.querySelectorAll('svg[data-speedlines]').forEach((v) => speedLines(v)); return e; });
+    const els = scenes.map((s) => { const e = document.createElement('section'); e.className = 'scene' + (s.calm ? ' calm' : ''); e.hidden = true; e.innerHTML = s.html; stage.appendChild(e); e.querySelectorAll('svg[data-speedlines]').forEach((v) => speedLines(v)); return e; });
     let cur = -1, step = 0;
     const set = (i, n) => {
       i = Math.max(0, Math.min(els.length - 1, i)); n = Math.max(0, Math.min(scenes[i].steps || 0, n));
@@ -71,5 +78,5 @@
     set(m ? +m[1] - 1 : 0, m ? +(m[2] || 0) : 0);
   }
 
-  window.LayerScene = { layers, cover, chapter, play, speedLines };
+  window.LayerScene = { layers, cover, chapter, content, play, speedLines };
 })();
