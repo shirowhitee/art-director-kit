@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>最小 3D 場景</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e1116; color: #e8eaf0; font-family: system-ui, "PingFang TC", "Noto Sans TC", sans-serif; }
+  /* canvas 是替換元素，inset:0 不會把它拉滿，必須明確寫寬高；否則會以繪圖緩衝區的像素大小顯示 */
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #fallback { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  h1 { position: fixed; z-index: 1; left: 24px; top: 20px; margin: 0; font-size: 20px; font-weight: 600; letter-spacing: .04em; pointer-events: none; }
+</style>
+</head>
+<body>
+<h1>最小 3D 場景（程式生成，無外部模型）</h1>
+<canvas id="stage"></canvas>
+<div id="fallback"><p>這個裝置不支援 3D 顯示。<br>改看靜態圖：請把 <code>poster.jpg</code> 放在這個資料夾。</p></div>
+
+<!-- 部署時改成你的 three 路徑：npm 專案用 "/node_modules/three/build/three.module.js"；
+     離線版把 three.module.js 與 three.core.js 放在同一資料夾。importmap 內不能寫註解（JSON）。 -->
+<script type="importmap">
+{ "imports": { "three": "./three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+
+const canvas = document.getElementById("stage");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 沒有 WebGL → 退回靜態內容
+function hasWebGL() {
+  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
+}
+if (!hasWebGL()) { canvas.style.display = "none"; document.getElementById("fallback").style.display = "flex"; throw new Error("no webgl"); }
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));          // 像素比上限 2，手機省電
+renderer.outputColorSpace = THREE.SRGBColorSpace;               // 色彩管理
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1116);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(0, 1.2, 6);
+
+// 燈光：一盞主光＋一盞環境半球光
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 4, 5); scene.add(key);
+scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x1a1f2b, 0.9));
+
+// 物件：用程式生成，共用材質
+const mat = new THREE.MeshStandardMaterial({ color: 0xe0457b, roughness: 0.35, metalness: 0.2 });
+const group = new THREE.Group(); scene.add(group);
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1, 0.32, 160, 24), mat); group.add(knot);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStandardMaterial({ color: 0x1b2230, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; scene.add(floor);
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.position.z = w / h < 0.8 ? 10 : 6;                      // 窄螢幕拉遠
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+// 滑鼠視差（內容區的動作要小）
+let tx = 0, ty = 0;
+addEventListener("pointermove", (e) => { tx = (e.clientX / innerWidth - 0.5) * 0.6; ty = (e.clientY / innerHeight - 0.5) * 0.3; });
+
+// 不可見時暫停渲染
+let visible = true;
+new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
+document.addEventListener("visibilitychange", () => { visible = !document.hidden; });
+
+const clock = new THREE.Clock();
+function frame() {
+  requestAnimationFrame(frame);
+  if (!visible) return;
+  const t = clock.getElapsedTime();
+  if (!reduce) knot.rotation.y = t * 0.35;                       // reduced-motion 時不自轉
+  group.rotation.y += (tx - group.rotation.y) * 0.05;
+  group.rotation.x += (ty - group.rotation.x) * 0.05;
+  renderer.render(scene, camera);
+}
+frame();
+window.__ready = true;
+</script>
+</body>
+</html>

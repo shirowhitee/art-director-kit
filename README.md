@@ -7,7 +7,7 @@
 給 AI 程式助理用的美術工具組。一次裝好設計、簡報、網站設計、影片相關的 skill，再加上一套「自己規劃要哪些圖、用免費模型生圖、後製合成」的流程（`art-director`）。
 
 - **不只支援 Claude。** 安裝時可以選要裝進哪些 AI 工具：Claude Code、OpenAI Codex、Cursor、Gemini CLI、GitHub Copilot、Windsurf 等約 70 種（由 `npx skills` 支援）。
-- **安裝時勾選要哪些。** 共 36 個第三方 skill 加 1 個本包自帶的選配 skill（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
+- **安裝時勾選要哪些。** 共 40 個第三方 skill，加 2 個本包自帶的選配 skill，另有 2 個只顯示說明的「手動設定」項目（預設只勾 4 個美術與品牌），簡報（PPT）、網站設計、影片等都是延伸，由你勾選。
 - **不一定要 Node.js。** 用 Claude Code、Codex、Cursor 時，預設用輕量方式（git 直接下載），不需要、也不會下載 Node.js；只有選了其他 AI 工具才需要，那時會先問你。安裝前會列出「這次會下載什麼、多大」，你同意才開始。
 - **安裝精靈與決定紀錄。** 掃描你的電腦後，由**你決定**要納入哪些整合項目（Antigravity、Gemini、OpenAI、Cloudflare、素材資料夾、去背模型…）、要不要下載，並記住你的決定；只有「新偵測到相關軟體」「改版後新增項目」「稍後到期」時才會再問。**輸入錯了不會結束，可以一直重來。** 隨時用 `bash ~/.config/art-kit/setup` 重新開啟，不用問 AI。精靈不會替你執行網路上的腳本，只顯示官方指令讓你看過再自己執行。
 - **自我檢查。** `bash install.sh --check` 逐項確認元件、skill、腳本與 Cloudflare 憑證是否正常。
@@ -188,6 +188,20 @@ Windows（你能在 PowerShell 執行指令時）：下載到 `$HOME\art-directo
 | `game-feel` | 打擊感、畫面震動等遊戲手感 | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) |
 | `shader-programming` | Shader 特效 | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) |
 
+**3D 與遊戲素材**（組名 `3d`，全部預設不勾）
+
+| skill | 用途 | 來源 |
+|---|---|---|
+| `three-d-workflow` | 3D 工作流：選模型路線、整理成 GLB、放進 Three.js 網站或遊戲，附 GLB 檢查腳本 | 本包自帶（見下） |
+| `threejs-fundamentals` | Three.js 基礎：場景、鏡頭、渲染器、燈光 | [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) |
+| `threejs-asset-pipeline` | Three.js 模型最佳化流程（會建議執行 `npx @gltf-transform/cli`） | [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) |
+| `threejs-performance` | Three.js 效能調校 | [cloudai-x/threejs-skills](https://github.com/cloudai-x/threejs-skills) |
+| `meshy-3d-generation` | 用 Meshy 生成 3D 模型。**需要 Meshy 帳號與點數，會另外全域安裝含原生執行檔的 `meshy-cli`，skills.sh 的 Snyk 掃描為 Fail**（2026-12-14 審查） | [meshy-dev/meshy-3d-agent](https://github.com/meshy-dev/meshy-3d-agent) |
+| `forma-mcp` | 【手動設定】精確建模 MCP（Forma，GPL-3.0）；MCP 寫檔無路徑限制 | 不安裝，只提供說明（`manual/forma.md`） |
+| `blender-mcp` | 【手動設定】讓 AI 控制 Blender；**能執行任意 Python，權限最大** | 不安裝，只提供說明（`manual/blender-mcp.md`） |
+
+**「手動設定」項目**：本包**不會**安裝它們，也不會寫入你的任何 MCP 或工具設定；選到它們只會顯示說明、警語與設定片段，要不要用由你決定。`--all`、`--with` 不會帶入這類項目，只有明確點名才會顯示說明。每項都標了審查日期，更新後請重新審查。
+
 **其他設計**（組名 `misc`）
 
 | skill | 用途 | 來源 |
@@ -209,6 +223,15 @@ Windows（你能在 PowerShell 執行指令時）：下載到 `$HOME\art-directo
 - **動畫與影片流程**：拆解參考 → 選定風格 → 製作 → 配樂與字幕 → 匯出，附已實測的 ffmpeg 配方（轉場、混音、匯出 MP4），以及社群常見的 16 項 AI 動畫工具的評估。
 - **素材搜尋**：`openverse.py` 從 Openverse 找開放授權的音樂、音效與圖片，下載時把授權與署名文字記進 `來源.md`。
 - **筆記**：`notebook.md` 是會自己成長的經驗筆記，AI 每次做完任務會把實測過的技術發現寫進去。
+
+### 本包自帶的選配 skill：`three-d-workflow`（3D 工作流）
+
+放在 `skills/three-d-workflow/`，**不是預設勾選**，在安裝頁的「3D 與遊戲素材」組勾選。
+
+- **路線決策表**：模型從哪來——程式直接畫、免費素材庫、AI 生成、精確建模；預設由快而安全的往下排，並註明授權風險與費用。
+- **共用驗收**：`scripts/glbcheck.py` 唯讀檢查 GLB（面數、頂點、貼圖、大小、壓縮、授權欄位），超標標紅；只用標準庫、不連網。授權要另記入 `來源.md`。
+- **兩份參考**：`references/web.md`（Three.js 3D 網站：燈光、互動、效能、降級、驗證）、`references/game.md`（遊戲資產規格、整理流程、各引擎匯入）；`assets/min-scene.html` 是最小可跑範例。
+- 不教 Meshy、Blender 的操作細節（那些屬於各自的 skill）；本包不內嵌任何第三方程式碼或模型。
 
 ### 本包自帶的選配 skill：`layered-scene`（層次感動畫）
 
@@ -279,4 +302,7 @@ TUTORIAL.md             新手教學
 RULES-snippet.md        貼進 AI 工具全域指示檔的自動調用規則
 LICENSE.md              授權與使用條款
 skills/art-director/    自帶的美術總監流程與腳本
+skills/layered-scene/   自帶的選配 skill：層次感動畫
+skills/three-d-workflow/ 自帶的選配 skill：3D 工作流
+manual/                 「手動設定」項目的說明與警語（不會被自動安裝）
 ```

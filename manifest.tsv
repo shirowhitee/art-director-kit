@@ -36,3 +36,10 @@ opt	game	game-feel	game-feel	gamedev-skills/awesome-gamedev-agent-skills	-	打�
 opt	game	shader-programming	shader-programming	gamedev-skills/awesome-gamedev-agent-skills	-	Shader 特效
 opt	misc	baoyu-infographic	baoyu-infographic	jimliu/baoyu-skills	-	資訊圖表（需要點陣圖生成後端，見 README 注意事項）
 opt	misc	sleek-design-mobile-apps	sleek-design-mobile-apps	sleekdotdesign/agent-skills	-	行動 App 介面設計（Sleek）
+opt	3d	three-d-workflow	three-d-workflow	kit:three-d-workflow	-	3D 工作流：選模型路線（程式畫、素材庫、AI 生成、精確建模）、整理成 GLB、放進 Three.js 網站或遊戲，附 GLB 檢查腳本（本包自帶）
+opt	3d	threejs-fundamentals	threejs-fundamentals	cloudai-x/threejs-skills	-	Three.js 基礎：場景、鏡頭、渲染器、燈光（純文字，無腳本）
+opt	3d	threejs-asset-pipeline	threejs-asset-pipeline	cloudai-x/threejs-skills	-	Three.js 模型最佳化流程（會建議執行 npx @gltf-transform/cli，使用前請知情；純文字，無腳本）
+opt	3d	threejs-performance	threejs-performance	cloudai-x/threejs-skills	-	Three.js 效能調校（純文字，無腳本）
+opt	3d	meshy-3d-generation	meshy-3d-generation	meshy-dev/meshy-3d-agent	-	用 Meshy 生成 3D 模型。注意：需要 Meshy 帳號與點數，會另外全域安裝含原生執行檔的 meshy-cli，Snyk 掃描為 Fail（2026-12-14 審查）
+opt	3d	forma-mcp	forma-mcp	manual:forma	-	【手動設定】精確建模 MCP（Forma，GPL-3.0）。不會自動安裝；MCP 寫檔無路徑限制，先讀說明
+opt	3d	blender-mcp	blender-mcp	manual:blender-mcp	-	【手動設定】讓 AI 控制 Blender。能執行任意 Python，權限最大，不會自動安裝；先讀說明

@@ -69,7 +69,12 @@ def manifest() -> list:
             continue
         r = line.split("\t")
         desc = r[6].replace("（純文字，無腳本）", "").replace("（需要點陣圖生成後端，見 README 注意事項）", "（需另外的生圖後端）")
-        out.append({"tier": r[0], "g": r[1], "id": r[2], "d": desc})
+        item = {"tier": r[0], "g": r[1], "id": r[2], "d": desc}
+        if r[4].startswith("manual:"):   # 手動設定：只顯示說明，網頁不提供安裝按鈕
+            nf = KIT / "manual" / (r[4][7:] + ".md")
+            item["manual"] = True
+            item["note"] = nf.read_text("utf8") if nf.is_file() else "找不到說明檔。"
+        out.append(item)
     return out
 
 

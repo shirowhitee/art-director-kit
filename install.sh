@@ -66,7 +66,7 @@ lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 label() {
   case "$1" in
     art) echo "美術與品牌";; ppt) echo "簡報（PPT）";; web) echo "網站設計";; motion) echo "動態設計";; video) echo "影片";;
-    diagrams) echo "圖表與架構圖";; game) echo "遊戲美術";; misc) echo "其他設計";; *) echo "$1";;
+    diagrams) echo "圖表與架構圖";; game) echo "遊戲美術";; 3d) echo "3D 與遊戲素材";; misc) echo "其他設計";; *) echo "$1";;
   esac
 }
 # ---------- AI 工具定義與偵測 ----------
@@ -108,7 +108,7 @@ EOF
 }
 
 rows() { grep -v '^#' "$MANIFEST" | grep -v '^[[:space:]]*$'; }
-GROUP_ORDER="art ppt web motion video diagrams game misc"
+GROUP_ORDER="art ppt web motion video diagrams game 3d misc"
 
 say "美術 Skill 共享包 ${VERSION}｜作者 Benny Lin｜僅限個人使用，不得複製或轉散布"
 say "遇到問題請聯絡 benny940718@gmail.com"
@@ -349,6 +349,7 @@ apply_flags() {
     g="${IT_GRP[$i]}"
     if [ -n "$SKILLS_ARG" ]; then   # 指定清單：清單以外的一律不裝
       IT_CHK[$i]=0; case ",$SKILLS_ARG," in *",${IT_LDIR[$i]},"*) IT_CHK[$i]=1;; esac
+    elif case "${IT_REPO[$i]}" in manual:*) true;; *) false;; esac; then :   # 手動設定項目（權限大的 MCP）不會被 --all／--with 帶進來，只能明確點名
     elif [ "$ALL" = 1 ]; then IT_CHK[$i]=1
     elif [ -n "$WITH" ] && echo ",$WITH," | grep -q ",$g,"; then IT_CHK[$i]=1; fi
   done
@@ -412,9 +413,10 @@ say "=== 3. 選擇要安裝的 skill ==="
 if [ "$CORE_ONLY" = 0 ]; then apply_flags; fi
 if [ "$CORE_ONLY" = 0 ] && [ "$ALL" = 0 ] && [ -z "$WITH" ] && [ -z "$SKILLS_ARG" ] && [ "$YES" = 0 ] && is_tty; then choose_skills; fi
 [ "$RMBG" = 1 ] && IT_CHK[$RMBG_IDX]=1
-cnt=0; NKIT=0; REPOS=""
+cnt=0; NKIT=0; NMAN=0; REPOS=""
 for ((i=0;i<NSK;i++)); do
   if [ "${IT_CHK[$i]}" = 1 ]; then
+    case "${IT_REPO[$i]}" in manual:*) NMAN=$((NMAN+1)); continue;; esac
     cnt=$((cnt+1))
     case "${IT_REPO[$i]}" in kit:*) NKIT=$((NKIT+1));; *) echo "$REPOS" | grep -qx "${IT_REPO[$i]}" || REPOS="$REPOS
 ${IT_REPO[$i]}";; esac
@@ -422,6 +424,7 @@ ${IT_REPO[$i]}";; esac
 done
 NREPO="$(printf '%s\n' "$REPOS" | grep -c .)"
 say "  已選 $cnt 個 skill（其中 $NKIT 個是本包自帶），加上 art-director。"
+[ "$NMAN" -gt 0 ] && say "  另有 $NMAN 個「手動設定」項目：只會顯示說明與警語，不會安裝，也不會寫入你的任何設定。"
 say
 
 # ---------- 4. 決定安裝方式，並列出這次會下載的東西 ----------
@@ -547,6 +550,7 @@ for ((i=0;i<NSK;i++)); do
   [ "$cnt" -gt 0 ] || break
   [ "${IT_CHK[$i]}" = 1 ] || continue
   ldir="${IT_LDIR[$i]}"
+  case "${IT_REPO[$i]}" in manual:*) continue;; esac
   case "${IT_REPO[$i]}" in kit:*) ISKIT=1;; *) ISKIT=0;; esac
   [ "$ISKIT" = 0 ] && [ "$NOGIT" = 1 ] && continue
   if [ "$FORCE" = 0 ] && installed_for_selected "$ldir"; then say "  略過 ${ldir}（已安裝；要重裝請加 --force）"; SKIP=$((SKIP+1)); continue; fi
@@ -573,6 +577,12 @@ for ((i=0;i<NSK;i++)); do
   fi
 done
 rm -f "$LOG_FILE"; [ -n "$CACHE_DIR" ] && rm -rf "$CACHE_DIR"
+for ((i=0;i<NSK;i++)); do   # 手動設定項目：只顯示說明，不安裝、不寫任何設定檔
+  [ "${IT_CHK[$i]}" = 1 ] || continue
+  case "${IT_REPO[$i]}" in manual:*) ;; *) continue;; esac
+  say; say "=== 手動設定：${IT_LDIR[$i]}（本包不會替你安裝，也沒有寫入任何設定）==="
+  if [ -f "$KIT/manual/${IT_REPO[$i]#manual:}.md" ]; then cat "$KIT/manual/${IT_REPO[$i]#manual:}.md"; else say "  找不到說明檔 manual/${IT_REPO[$i]#manual:}.md"; fi
+done
 if [ "$DRY" = 0 ] && [ "$cnt" -gt 0 ]; then
   say "  結果：成功 ${OK}、已安裝略過 ${SKIP}、失敗 $FAIL${FAILED:+（失敗：${FAILED}）}"
   [ "$FAIL" -gt 0 ] && say "  失敗的可以重跑同一個指令，已裝好的會自動略過。"

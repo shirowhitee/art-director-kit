@@ -199,7 +199,7 @@ if [ "$RUNMODE" = all ] || [ "$RUNMODE" = notify ]; then
     : > "$TMP/rows"; : > "$TMP/repos"
     while IFS=$'\t' read -r tier group ldir skill repo flags purpose; do
       case "$tier" in '#'*|'') continue;; esac
-      case "$repo" in kit:*) continue;; esac
+      case "$repo" in kit:*|manual:*) continue;; esac
       if [ -n "$(real_dirs "$ldir" 1)" ]; then
         printf '%s\t%s\t%s\n' "$ldir" "$skill" "$repo" >> "$TMP/rows"; echo "$repo" >> "$TMP/repos"
       fi

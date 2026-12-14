@@ -35,6 +35,8 @@ AI 工具不一定會主動想到要載入 skill。把下面這段貼進你的 A
 | SEO 稽核、排名、Core Web Vitals | seo-audit | fixing-metadata |
 | 動畫卡頓、jank | fixing-motion-performance | |
 | 動畫、轉場、緩動曲線、微互動、動態設計；用 AI 做動畫或影片的流程 | motion-design | art-director、frontend-design、remotion-best-practices |
+| 多層次、圖層、視差、鏡頭推進、一張圖拆成多層會動（需已安裝 layered-scene） | layered-scene | art-director、motion-design |
+| 3D、GLB、模型、Three.js、3D 網站、遊戲資產（需已安裝 three-d-workflow） | three-d-workflow | art-director、threejs-fundamentals |
 | 品牌識別、logo 方向、視覺識別 | brand-identity | svg-logo-designer |
 | 做 logo、icon、視覺標誌（SVG） | svg-logo-designer | brand-identity |
 | SVG 插圖、示意圖 | create-svg-illustrations | |
